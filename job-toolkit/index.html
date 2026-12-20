@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Job application toolkit</title>
-<meta name="claude:search" content="A free job application toolkit for researchers and economists, with three tabs. Match a job: keep academic, policy and industry CVs in your browser, paste a job description, and get a criterion-by-criterion match score, CV edits and a draft cover letter, using your own Claude API key. Applications: track each job from submitted to offer or rejection with a flow chart. Interview prep: a flashcard-style question bank with a timer.">
+<meta name="claude:search" content="A free job application toolkit for researchers and economists, with two tabs. Applications: track each job from submitted to interview, offer or rejection, with summary counts, a flow chart and a breakdown by academic, policy and industry jobs. Interview prep: a flashcard-style question bank with a two-minute timer, answer outlines and practice marks. Everything stays in your own browser.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Lato:ital,wght@0,400;0,700;0,900;1,400;1,700&display=swap" rel="stylesheet">
@@ -42,18 +42,15 @@ nav.views a[aria-current=page]{background:#fff;color:#0b5d63;border-color:#fff}
 <header class="band">
   <div class="wrap">
     <h1>Job application toolkit</h1>
-    <p>Match your CV to a job, draft the cover letter, track where every application stands, and practise for the interview. Everything stays in your own browser; matching uses Claude with your own API key. Made by <a href="/">Jinghui Yu</a>.</p>
+    <p>Track where every application stands and practise for the interview. Everything stays in your own browser. Made by <a href="/">Jinghui Yu</a>.</p>
     <nav class="views" aria-label="Sections">
-      <a href="#match" data-v="match">Match a job</a>
       <a href="#applications" data-v="applications">Applications</a>
       <a href="#interview" data-v="interview">Interview prep</a>
     </nav>
   </div>
 </header>
 
-<!-- ================= MATCH ================= -->
-<div id="v-match" class="view">
-<style>
+<div id="v-match-styles"><style>
 .top{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:28px;align-items:start}
 @media(max-width:880px){.top{grid-template-columns:1fr}}
 label{font-weight:600;display:block;margin-bottom:6px}
@@ -73,47 +70,7 @@ details{margin-top:8px}
 summary{cursor:pointer;color:var(--teal);font-size:14px;min-height:32px}
 details textarea{min-height:140px;margin-top:6px;font-size:14px}
 #setup label{margin-top:10px}
-</style>
-<main class="band">
-  <div class="wrap top">
-    <section class="card">
-      <label for="jd">Job description</label>
-      <textarea id="jd" placeholder="Paste the full job advert, including the person specification and essential criteria."></textarea>
-      <div class="row">
-        <label for="track" style="margin:0">Job type</label>
-        <select id="track">
-          <option value="auto">Detect automatically</option>
-          <option>Academia</option><option>Policy</option><option>Industry</option>
-        </select>
-        <button class="btn main" id="go">Check match</button>
-      </div>
-      <div class="status" id="status" role="status"></div>
-    </section>
-    <aside class="card" aria-label="Your CVs">
-      <div id="setup">
-      <h2 style="font-size:24px;margin-bottom:10px">Setup</h2>
-      <label for="key" style="margin-top:0">Claude API key</label>
-      <input type="password" id="key" autocomplete="off" placeholder="sk-ant-…">
-      <p class="note">Get one at <a href="https://console.anthropic.com" style="color:var(--teal)">console.anthropic.com</a>. API use is billed to your own account. The key stays in this browser and is sent only to Anthropic. Don't use it on a shared computer.</p>
-      <label for="model">Model</label>
-      <input type="text" id="model" value="claude-sonnet-5-5">
-      <label for="nm">Your name (for the letter)</label>
-      <input type="text" id="nm" placeholder="Full name">
-      <label for="pos">Current position (for the letter header)</label>
-      <input type="text" id="pos" placeholder="e.g. Research Associate, University of …">
-      <label for="em">Email (for the letter header)</label>
-      <input type="text" id="em" placeholder="you@example.com">
-      <div class="row"><button class="btn" id="svset">Save setup</button><button class="btn" id="clr">Clear all my data</button></div>
-      <hr style="border:0;border-top:1px solid var(--rule);margin:20px 0">
-      </div>
-      <h2 style="font-size:24px;margin-bottom:10px">Your CVs</h2>
-      <div id="slots"></div>
-      <p class="note">Upload a PDF, .tex or .txt file, or paste the text. Stored only in this browser.</p>
-    </aside>
-  </div>
-</main>
-
-<style>
+</style><style>
 #out .wrap{display:grid;gap:28px}
 .verdict{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.4fr);gap:28px;align-items:center}
 @media(max-width:760px){.verdict{grid-template-columns:1fr}}
@@ -137,49 +94,9 @@ details textarea{min-height:140px;margin-top:6px;font-size:14px}
 .copy{display:flex;flex-wrap:wrap;gap:10px;margin:12px 0}
 .low{border-left:4px solid var(--warn);padding:12px 16px;background:var(--panel);border-radius:0 10px 10px 0}
 @media(max-width:600px){.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--rule)}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:6.5em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:6em;margin-inline-start:-6.5em;color:var(--mute);font-size:13px}.stack td:empty{display:none}}
-</style>
-<section class="band" id="out" hidden style="border-top:1px solid var(--rule)">
-  <div class="wrap">
-    <div class="verdict">
-      <div>
-        <div class="score" id="score">0%</div>
-        <div class="meter" aria-hidden="true"><i id="meter" style="width:0"></i><b title="50% threshold"></b></div>
-        <div class="kv">Weighted match: essential criteria count double. The line marks 50%.</div>
-      </div>
-      <div>
-        <div id="tags"></div>
-        <h2 id="role" style="margin-top:10px"></h2>
-        <p id="why" style="margin:.6rem 0 0"></p>
-        <div class="row" id="trackrow"></div>
-      </div>
-    </div>
-    <div class="scroll"><table class="crit stack" id="crit"><thead><tr><th>Criterion</th><th>Type</th><th>Match</th><th>Evidence from your CV</th></tr></thead><tbody></tbody></table></div>
-    <div class="cols">
-      <div class="sec"><h3>Strengths to lead with</h3><ul id="str"></ul></div>
-      <div class="sec"><h3>Gaps to address</h3><ul id="gap"></ul></div>
-    </div>
-    <div id="lowbox"></div>
-    <div id="recs" hidden>
-      <div class="cols">
-        <div class="sec"><h3>Emphasise in the cover letter</h3><ul id="emph"></ul></div>
-        <div class="sec"><h3>Changes to your CV</h3><ul id="cvch"></ul></div>
-      </div>
-      <div class="sec" style="margin-top:28px">
-        <h3>Draft cover letter</h3>
-        <div class="copy">
-          <button class="btn main" id="cpt">Copy as text</button>
-          <button class="btn" id="cpl">Copy as LaTeX</button>
-          <span class="status" id="cpmsg" style="margin:0;align-self:center"></span>
-        </div>
-        <div class="letter" id="letter"></div>
-      </div>
-    </div>
-  </div>
-</section>
-</div>
-
+</style></div>
 <!-- ================= APPLICATIONS ================= -->
-<div id="v-applications" class="view" hidden>
+<div id="v-applications" class="view">
 <style>
 #apps .wrap{display:grid;gap:28px}
 .ahead{display:flex;flex-wrap:wrap;justify-content:space-between;gap:12px;align-items:end}
@@ -220,9 +137,9 @@ details textarea{min-height:140px;margin-top:6px;font-size:14px}
       <div class="tbar" id="tbar"></div>
       <div class="legend" id="legend" style="margin-top:10px"></div>
     </div>
-    <div class="scroll"><table class="atab stack" id="atab"><thead><tr><th>Job</th><th>Type</th><th>Match</th><th>Status</th><th>Submitted</th><th></th></tr></thead><tbody></tbody></table></div>
-    <details>
-      <summary style="font-size:16px;font-weight:600">Add an application you didn't check here</summary>
+    <div class="scroll"><table class="atab stack" id="atab"><thead><tr><th>Job</th><th>Type</th><th>Status</th><th>Submitted</th><th></th></tr></thead><tbody></tbody></table></div>
+    <details open>
+      <summary style="font-size:16px;font-weight:600">Add an application</summary>
       <div class="addf" style="margin-top:12px">
         <div><label for="nRole">Job title</label><input type="text" id="nRole"></div>
         <div><label for="nEmp">Employer</label><input type="text" id="nEmp"></div>
@@ -232,6 +149,7 @@ details textarea{min-height:140px;margin-top:6px;font-size:14px}
         <button class="btn main" id="nAdd">Add</button>
       </div>
     </details>
+    <p class="note">Your applications and practice marks are stored only in this browser. <button class="linkb" id="clr" style="min-height:auto;padding:0">Clear all my data</button></p>
   </div>
 </section>
 </div>
@@ -310,11 +228,9 @@ details textarea{min-height:140px;margin-top:6px;font-size:14px}
 </section>
 </div>
 
-<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js"></script>
 <script>
 {
-const CFG={mode:"web",prefix:"jtw_",audience:"PhD graduates and economists",spelling:"the spelling convention of the employer\u0027s country",me:null};
+const CFG={prefix:"jtw_"};
 const T=["Academia","Policy","Industry"];
 const DESC={Academia:"Lecturer, assistant professor, postdoc, research associate",Policy:"Government, regulators, think tanks, public bodies",Industry:"Data science, analytics, consultancy, private sector"};
 const $=i=>document.getElementById(i);
@@ -323,156 +239,15 @@ function el(tag,text,cls){const e=document.createElement(tag);if(text!=null)e.te
 function fillList(id,arr){$(id).replaceChildren(...(arr||[]).map(x=>el("li",x)))}
 const LS={get(k,d){try{const v=localStorage.getItem(CFG.prefix+k);return v==null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{localStorage.setItem(CFG.prefix+k,JSON.stringify(v));return true}catch(e){return false}},del(k){try{localStorage.removeItem(CFG.prefix+k)}catch(e){}}};
 
-// ================= storage + AI backends =================
-const use=n=>window.claude&&window.claude.use?window.claude.use(n):Promise.resolve(null);
-let db=null,sampler=null,setup={key:"",model:"claude-sonnet-5-5",nm:"",pos:"",em:""};
-const Store=CFG.mode==="claude"?{
-  async init(){db=await use("db");return !!db},
-  async getCV(t){const s=await db.doc("cvs/"+t).get();return s.exists?copyObj(s.data()):null},
-  async setCV(t,v){await db.doc("cvs/"+t).set(v)},
-  async listApps(){const q=await db.collection("checks").orderBy("at","desc").limit(300).get();return q.docs.map(d=>copyObj(d.data()))},
-  async putApp(r){await db.doc("checks/"+r.id).set(r)},
-  async delApp(id){await db.doc("checks/"+id).delete()}
-}:{
-  async init(){return true},
-  async getCV(t){return LS.get("cv_"+t,null)},
-  async setCV(t,v){if(!LS.set("cv_"+t,v))throw new Error("browser storage is full or blocked")},
+// ================= storage =================
+const Store={
   async listApps(){return LS.get("apps",[])},
   async putApp(r){const a=LS.get("apps",[]).filter(x=>x.id!==r.id);a.push(r);a.sort((x,y)=>y.at-x.at);if(!LS.set("apps",a))throw new Error("browser storage is full or blocked")},
   async delApp(id){LS.set("apps",LS.get("apps",[]).filter(x=>x.id!==id))}
 };
-function parseJSON(t){const a=t.indexOf("{"),b=t.lastIndexOf("}");if(a<0||b<a)throw new Error("Claude's reply was not in the expected format. Try again.");return JSON.parse(t.slice(a,b+1))}
-async function ask(prompt,tier){
-  if(CFG.mode==="claude"){if(!sampler)throw new Error("Claude isn't available in this view. Open the page on claude.ai while signed in.");return sampler.json(prompt,{modelTier:tier})}
-  if(!setup.key)throw new Error("Add your Claude API key in Setup first.");
-  const r=await fetch("https://api.anthropic.com/v1/messages",{method:"POST",headers:{"x-api-key":setup.key,"anthropic-version":"2023-06-01","content-type":"application/json","anthropic-dangerous-direct-browser-access":"true"},body:JSON.stringify({model:setup.model||"claude-sonnet-5-5",max_tokens:tier==="complex"?6000:4000,messages:[{role:"user",content:prompt}]})});
-  const j=await r.json().catch(()=>({}));
-  if(!r.ok)throw new Error((j.error&&j.error.message)||("Request failed ("+r.status+")"));
-  return parseJSON((j.content||[]).filter(c=>c.type==="text").map(c=>c.text).join(""));
-}
-function me(){return CFG.mode==="claude"?CFG.me:{nm:setup.nm,lines:setup.pos?[setup.pos]:[],em:setup.em}}
-
-// ================= views =================
-const VIEWS=["match","applications","interview"];
-function route(){const v=VIEWS.includes(location.hash.slice(1))?location.hash.slice(1):"match";VIEWS.forEach(x=>$("v-"+x).hidden=x!==v);document.querySelectorAll("nav.views a").forEach(a=>a.setAttribute("aria-current",a.dataset.v===v?"page":"false"));if(v==="applications")drawApps()}
+const VIEWS=["applications","interview"];
+function route(){const v=VIEWS.includes(location.hash.slice(1))?location.hash.slice(1):"applications";VIEWS.forEach(x=>$("v-"+x).hidden=x!==v);document.querySelectorAll("nav.views a").forEach(a=>a.setAttribute("aria-current",a.dataset.v===v?"page":"false"));if(v==="applications")drawApps()}
 addEventListener("hashchange",route);
-
-// ================= CV slots =================
-let cvs={},cur=null;
-$("slots").innerHTML=T.map(t=>`<div class="slot"><h3>${t} CV <small id="st-${t}">Not added</small></h3><div class="note">${DESC[t]}</div><div class="file"><input type="file" id="f-${t}" accept=".pdf,.tex,.txt,.md" aria-label="Upload ${t} CV"></div><details><summary>View or paste text</summary><textarea id="tx-${t}" aria-label="${t} CV text"></textarea><div class="row" style="margin-top:8px"><button class="btn" id="sv-${t}">Save text</button></div></details></div>`).join("");
-function showSlot(t){const c=cvs[t],s=$("st-"+t);if(c&&c.text){s.textContent=(c.name||"Pasted text")+" ✓";s.className="ok";$("tx-"+t).value=c.text}else{s.textContent="Not added";s.className="";$("tx-"+t).value=""}}
-async function pdfText(file){
-  if(!window.pdfjsLib)throw new Error("PDF reader did not load. Paste the text instead.");
-  const pdf=await pdfjsLib.getDocument({data:await file.arrayBuffer()}).promise;let out=[];
-  for(let i=1;i<=pdf.numPages;i++){const p=await pdf.getPage(i);const c=await p.getTextContent();out.push(c.items.map(x=>x.str+(x.hasEOL?"\n":" ")).join(""))}
-  return out.join("\n\n").replace(/[ \t]+\n/g,"\n").trim();
-}
-async function saveCV(t,text,name){cvs[t]={text,name,at:Date.now()};showSlot(t);try{await Store.setCV(t,cvs[t])}catch(e){$("status").textContent="Could not save the "+t+" CV: "+(e.message||e)}}
-T.forEach(t=>{
-  $("f-"+t).addEventListener("change",async e=>{const f=e.target.files[0];if(!f)return;$("st-"+t).textContent="Reading…";
-    try{const text=/\.pdf$/i.test(f.name)?await pdfText(f):await f.text();if(!text)throw new Error("No text found in this file. Paste the text instead.");await saveCV(t,text,f.name)}
-    catch(err){$("st-"+t).textContent="Could not read file";$("status").textContent=err.message||String(err)}});
-  $("sv-"+t).addEventListener("click",()=>{const v=$("tx-"+t).value.trim();if(v)saveCV(t,v,"Pasted text")});
-});
-
-// ================= prompts =================
-function scoreOf(crit){let w=0,g=0;(crit||[]).forEach(c=>{const k=c.essential?2:1;w+=k;g+=k*(c.status==="met"?1:c.status==="partial"?.5:0)});return w?Math.round(g/w*100):0}
-function prompt1(jd,forced){
-  const cvBlock=T.map(t=>`=== ${t.toUpperCase()} CV ===\n${(cvs[t]&&cvs[t].text)||"(not provided)"}`).join("\n\n");
-  return `You are an expert careers adviser for ${CFG.audience}. Assess one job description against a candidate's CVs.
-
-Step 1. Classify the job as exactly one of: "Academia" (lecturer, assistant professor, postdoc, university research associate or fellow), "Policy" (government, civil service, regulators, public bodies, think tanks, international organisations), or "Industry" (companies, data science, analytics, consultancy, finance).${forced?` The user has fixed the type: use "${forced}".`:""}
-Step 2. Use the CV for that type. If it is "(not provided)", use whichever CV is provided and say so in "cv_note".
-Step 3. List the job's selection criteria (essential and desirable; infer from the text if not labelled), 5 to 14 items. For each, judge the candidate's evidence ONLY from the CV text: "met", "partial" or "missing". Quote or paraphrase the concrete CV evidence; never invent experience.
-
-Reply with JSON only, in this shape:
-{"track":"Academia|Policy|Industry","role":"job title","employer":"organisation","track_reason":"one sentence","cv_note":"","criteria":[{"criterion":"short","essential":true,"status":"met|partial|missing","evidence":"one sentence"}],"strengths":["3 to 5 short points"],"gaps":["1 to 4 short points"]}
-
-=== JOB DESCRIPTION ===
-${jd}
-
-${cvBlock}`;
-}
-function prompt2(jd,a){
-  const cv=(cvs[a.track]&&cvs[a.track].text)||T.map(t=>cvs[t]&&cvs[t].text).find(Boolean)||"";
-  return `You are an expert careers adviser and writer for ${CFG.audience}. Using ONLY facts in the CV, help the candidate apply for this job.
-
-Match analysis so far (JSON): ${JSON.stringify({role:a.role,employer:a.employer,track:a.track,criteria:a.criteria,gaps:a.gaps})}
-
-Produce:
-1. "emphasis": 4 to 6 points the cover letter should emphasise, each naming the CV evidence and the criterion it answers.
-2. "cv_changes": 3 to 6 concrete edits to the CV for this job (reorder, reword, add a bullet, cut), each with "section", "change" and "why". Never suggest adding experience the candidate does not have.
-3. "letter": a cover letter body in ${CFG.spelling}, about 550 to 750 words, in 5 to 7 paragraphs, no headings or bold labels inside paragraphs. Open by naming the role and stating the candidate's current position and PhD. Address the essential criteria with specific evidence and numbers from the CV. Mention the employer's own priorities from the job description. Never invent facts, publications, results or names. The final paragraph must be exactly: "Thank you for considering my application. I look forward to hearing from you."
-4. "salutation": e.g. "Dear Members of the Search Committee," for academic posts or "Dear Hiring Manager," otherwise, unless the advert names a person to address.
-5. "recipient_lines": 1 to 3 short address lines for the employer (department, organisation), from the advert.
-6. "re_line": a short subject line, including any job reference number in the advert.
-
-Reply with JSON only:
-{"emphasis":["..."],"cv_changes":[{"section":"...","change":"...","why":"..."}],"salutation":"...","recipient_lines":["..."],"re_line":"...","letter":["paragraph 1","paragraph 2"]}
-
-=== JOB DESCRIPTION ===
-${jd}
-
-=== CV ===
-${cv}`;
-}
-
-// ================= match results =================
-function renderA(a){
-  $("out").hidden=false;if(a.score==null)a.score=scoreOf(a.criteria);const s=a.score;
-  $("score").textContent=s+"%";$("meter").style.width=s+"%";
-  $("tags").replaceChildren(el("span",a.track,"chip"),el("span",s>=50?"Above 50%":"Below 50%","chip"));
-  $("role").textContent=[a.role,a.employer].filter(Boolean).join(", ");
-  $("why").textContent=[a.track_reason,a.cv_note].filter(Boolean).join(" ");
-  const tb=$("crit").tBodies[0];tb.replaceChildren(...(a.criteria||[]).map(c=>{const tr=el("tr");tr.append(el("td",c.criterion),el("td",c.essential?"Essential":"Desirable"));const td=el("td");td.append(el("span",c.status==="met"?"Met":c.status==="partial"?"Partial":"Missing","pill "+(c.status||"missing")));tr.append(td,el("td",c.evidence));["Criterion","Type","Match","Evidence"].forEach((l,i)=>tr.children[i].dataset.l=l);return tr}));
-  fillList("str",a.strengths);fillList("gap",a.gaps);
-  trackRow();
-}
-function trackRow(){const r=$("trackrow");r.replaceChildren();if(!cur)return;const l=el("label","Application status");l.htmlFor="curStat";l.style.margin="0";const s=el("select");s.id="curStat";ST.forEach(([k,lab])=>{const o=el("option",lab);o.value=k;if(stOf(cur)===k)o.selected=true;s.append(o)});s.addEventListener("change",()=>setStatus(cur,s.value));r.append(l,s)}
-let letterText="",latexText="";
-function today(){return new Date().toLocaleDateString("en-GB",{day:"numeric",month:"long",year:"numeric"})}
-function texEsc(s){return String(s).replace(/\\/g,"\\textbackslash{}").replace(/([&%$#_{}])/g,"\\$1").replace(/~/g,"\\textasciitilde{}").replace(/\^/g,"\\textasciicircum{}").replace(/–/g,"--").replace(/—/g,"---")}
-function renderR(r,a){
-  $("recs").hidden=false;fillList("emph",r.emphasis);
-  $("cvch").replaceChildren(...(r.cv_changes||[]).map(c=>{const li=el("li");li.append(el("b",(c.section||"")+": "),document.createTextNode((c.change||"")+(c.why?" ("+c.why+")":"")));return li}));
-  const paras=(r.letter||[]).filter(Boolean),date=today(),rec=(r.recipient_lines||[]).filter(Boolean),M=me();
-  letterText=[date,"",...rec,"","Re: "+(r.re_line||a.role||""),"",r.salutation||"Dear Hiring Manager,","",paras.join("\n\n"),"","Yours sincerely,",M.nm||""].join("\n");
-  $("letter").textContent=letterText;
-  const L=[...(M.lines||[]).map(x=>"  "+texEsc(x)+"\\\\"),M.em?"  \\href{mailto:"+texEsc(M.em)+"}{"+texEsc(M.em)+"}":""].filter(Boolean).join("\n");
-  latexText=["\\documentclass[11pt,a4paper]{article}","\\usepackage[T1]{fontenc}","\\usepackage[utf8]{inputenc}","\\usepackage{charter}","\\usepackage[a4paper,top=2cm,bottom=2cm,left=2.3cm,right=2.3cm]{geometry}","\\usepackage{microtype}","\\usepackage[hidelinks]{hyperref}","\\usepackage{xcolor}","\\definecolor{accent}{RGB}{0,51,102}","\\setlength{\\parindent}{0pt}","\\setlength{\\parskip}{0.9em}","\\pagestyle{empty}","\\linespread{1.15}","\\begin{document}","\\begin{minipage}[t]{0.55\\textwidth}","  {\\Large\\bfseries\\color{accent} "+texEsc(M.nm||"Your Name")+"}\\\\[2pt]",L,"\\end{minipage}%","\\hfill","\\begin{minipage}[t]{0.42\\textwidth}","  \\raggedleft","  \\vspace{0.35em}",...rec.map(l=>"  "+texEsc(l)+"\\\\"),"  "+texEsc(date),"\\end{minipage}","","\\vspace{0.5em}","{\\color{accent}\\rule{\\textwidth}{0.6pt}}","\\vspace{0.3em}","","\\textbf{Re: "+texEsc(r.re_line||a.role||"")+"}","",texEsc(r.salutation||"Dear Hiring Manager,"),"",paras.map(texEsc).join("\n\n"),"","Yours sincerely,\\\\[0.3em]","\\textbf{"+texEsc(M.nm||"Your Name")+"}","","\\end{document}",""].join("\n");
-}
-function lowBox(a,jd){
-  const box=$("lowbox");box.replaceChildren();if(a.score>=50)return;
-  const d=el("div",null,"low");d.append(el("p","This job matches below 50%, so no cover letter was drafted. The gaps above show what is missing. You can still draft one if you think the CV undersells you."));
-  const b=el("button","Draft a letter anyway","btn");b.addEventListener("click",()=>recommend(jd,a));d.append(b);box.append(d);
-}
-let busy=false;
-async function recommend(jd,a){
-  $("status").textContent="Drafting recommendations and your cover letter…";
-  try{const r=await ask(prompt2(jd,a),"complex");renderR(r,a);$("lowbox").replaceChildren();$("status").textContent="Done. Check every fact in the letter before sending.";if(cur){cur.r=r;saveApp(cur)}}
-  catch(e){$("status").textContent=e.code==="rate_limited"?"Too many requests just now. Try again in a minute.":"Could not draft the letter: "+(e.message||e)}
-}
-$("go").addEventListener("click",async()=>{
-  if(busy)return;const jd=$("jd").value.trim();
-  if(!jd){$("status").textContent="Paste a job description first.";return}
-  if(!T.some(t=>cvs[t]&&cvs[t].text)){$("status").textContent="Add at least one CV first.";return}
-  if(CFG.mode!=="claude"&&!setup.key){$("status").textContent="Add your Claude API key in Setup first.";$("key").focus();return}
-  busy=true;$("go").disabled=true;$("recs").hidden=true;$("lowbox").replaceChildren();
-  $("status").textContent="Reading the job and checking your CV…";
-  try{
-    const forced=$("track").value==="auto"?"":$("track").value;
-    const a=await ask(prompt1(jd,forced),"default");
-    if(!T.includes(a.track))a.track=forced||"Academia";
-    a.score=scoreOf(a.criteria);cur={id:String(Date.now()),at:Date.now(),jd,a,status:"checked"};
-    renderA(a);saveApp(cur);
-    $("out").scrollIntoView({behavior:"smooth"});
-    if(a.score>=50)await recommend(jd,a);else{lowBox(a,jd);$("status").textContent="Match is below 50%."}
-  }catch(e){$("status").textContent=e.code==="not_granted"?"Permission to ask Claude was declined.":e.code==="rate_limited"?"Too many requests just now. Try again in a minute.":"Something went wrong: "+(e.message||e)}
-  busy=false;$("go").disabled=false;
-});
-async function copy(t){try{await navigator.clipboard.writeText(t);$("cpmsg").textContent="Copied."}catch(e){$("cpmsg").textContent="Copy failed. Select the text and copy it instead."}}
-$("cpt").addEventListener("click",()=>copy(letterText));
-$("cpl").addEventListener("click",()=>copy(latexText));
 
 // ================= applications =================
 const ST=[["checked","Not submitted"],["submitted","Submitted, waiting"],["interview","Interview stage"],["offer","Offer"],["rejected","Rejected"],["withdrawn","Withdrawn"]];
@@ -480,10 +255,9 @@ const SL=Object.fromEntries(ST);
 const COL={checked:"var(--rule)",submitted:"var(--teal)",interview:"var(--mid)",offer:"var(--good)",rejected:"var(--warn)",withdrawn:"var(--mute)"};
 let apps=[];
 function stOf(x){return x.status||"checked"}
-async function saveApp(rec){try{await Store.putApp(rec)}catch(e){$("status").textContent="Could not save: "+(e.message||e)}const i=apps.findIndex(x=>x.id===rec.id);if(i<0)apps.unshift(rec);else apps[i]=rec;drawApps()}
+async function saveApp(rec){try{await Store.putApp(rec)}catch(e){$("asum").textContent="Could not save: "+(e.message||e)}const i=apps.findIndex(x=>x.id===rec.id);if(i<0)apps.unshift(rec);else apps[i]=rec;drawApps()}
 function localDate(){const d=new Date();return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0")}
-async function setStatus(rec,v){const r=copyObj(rec);r.status=v;if(v!=="checked"&&!r.submitted)r.submitted=localDate();if(v==="interview"||v==="offer")r.interviewed=true;r.updated=Date.now();if(cur&&cur.id===r.id)cur=r;await saveApp(r);if(cur&&cur.id===r.id)trackRow()}
-function openRec(x){if(!x.a||!x.a.criteria)return;cur=x;$("jd").value=x.jd||"";renderA(x.a);$("recs").hidden=true;$("lowbox").replaceChildren();if(x.r)renderR(x.r,x.a);else if(x.jd)lowBox(x.a,x.jd);location.hash="match";setTimeout(()=>$("out").scrollIntoView(),50)}
+async function setStatus(rec,v){const r=copyObj(rec);r.status=v;if(v!=="checked"&&!r.submitted)r.submitted=localDate();if(v==="interview"||v==="offer")r.interviewed=true;r.updated=Date.now();await saveApp(r)}
 async function loadApps(){try{apps=await Store.listApps()}catch(e){$("asum").textContent="Could not load applications."}drawApps()}
 function counts(){
   const c={total:apps.length,sub:0,wait:0,int:0,intNow:0,offer:0,rej:0,rejBefore:0,rejAfter:0,wd:0,wdAfter:0,not:0};
@@ -502,16 +276,16 @@ function drawApps(){
     row.append(el("span",t),bars,el("span",String(xs.length)));return row}));
   $("legend").replaceChildren(...ST.map(([k,l])=>{const s=el("span");const i=el("i");i.style.background=COL[k];s.append(i,document.createTextNode(l));return s}));
   const tb=$("atab").tBodies[0];
-  if(!apps.length){const tr=el("tr"),td=el("td","No applications yet. Check a job under Match a job, or add one below.","note");td.colSpan=6;tr.append(td);tb.replaceChildren(tr)}
+  if(!apps.length){const tr=el("tr"),td=el("td","No applications yet. Add one below.","note");td.colSpan=5;tr.append(td);tb.replaceChildren(tr)}
   else tb.replaceChildren(...apps.map(x=>{const tr=el("tr"),a=x.a||{};
-    const t1=el("td"),b=el("button",[a.role,a.employer].filter(Boolean).join(", ")||"Untitled job","linkb");b.addEventListener("click",()=>openRec(x));if(!a.criteria)b.disabled=true;t1.append(b);
+    const t1=el("td");t1.append(el("strong",[a.role,a.employer].filter(Boolean).join(", ")||"Untitled job"));
     const sel=el("select");sel.setAttribute("aria-label","Status");ST.forEach(([k,l])=>{const o=el("option",l);o.value=k;if(stOf(x)===k)o.selected=true;sel.append(o)});sel.addEventListener("change",()=>setStatus(x,sel.value));
     const t4=el("td");t4.append(sel);
     const dt=el("input");dt.type="date";dt.value=x.submitted||"";dt.setAttribute("aria-label","Date submitted");dt.addEventListener("change",async()=>{const r=copyObj(x);r.submitted=dt.value;await saveApp(r)});
     const t5=el("td");t5.append(dt);
     const del=el("button","Remove","linkb");del.addEventListener("click",async()=>{try{await Store.delApp(x.id);apps=apps.filter(y=>y.id!==x.id);drawApps()}catch(e){}});
     const t6=el("td");t6.append(del);
-    tr.append(t1,el("td",a.track||""),el("td",a.score==null?"–":a.score+"%"),t4,t5,t6);["Job","Type","Match","Status","Submitted",""].forEach((l,i)=>tr.children[i].dataset.l=l);return tr}));
+    tr.append(t1,el("td",a.track||""),t4,t5,t6);["Job","Type","Status","Submitted",""].forEach((l,i)=>tr.children[i].dataset.l=l);return tr}));
   drawSankey(c);
 }
 function drawSankey(c){
@@ -818,23 +592,10 @@ $("iv-ans").addEventListener("click",e=>{const b=e.target.closest("button");if(!
 $("iv-search").addEventListener("input",()=>{iv.idx=0;iv.shown=false;iCard();iList()});
 
 // ================= export + boot =================
-addEventListener("claude:export",e=>{e.detail.setRows("#atab",apps.map(x=>({Job:[x.a&&x.a.role,x.a&&x.a.employer].filter(Boolean).join(", "),Type:x.a&&x.a.track||"",Match:x.a&&x.a.score!=null?x.a.score+"%":"",Status:SL[stOf(x)],Submitted:x.submitted||""})));e.detail.setRows("#iv-list",Q.map(q=>({Track:q.s,Topic:q.c,Question:q.q,Answer:q.a.map(x=>x[0]+": "+x[1]).join(" | "),Tip:q.t||"",Status:iv.marks[ikey(q)]==="ok"?"Practised":iv.marks[ikey(q)]==="no"?"Needs work":""})))});
-route();iAll();T.forEach(showSlot);drawApps();
-(async()=>{
-  if(CFG.mode==="claude")sampler=await use("sample");
-  else{
-    setup=Object.assign(setup,LS.get("setup",{}));["key","model","nm","pos","em"].forEach(k=>$(k).value=setup[k]||"");
-    $("svset").addEventListener("click",()=>{["key","model","nm","pos","em"].forEach(k=>setup[k]=$(k).value.trim());$("status").textContent=LS.set("setup",setup)?"Setup saved in this browser.":"Could not save in this browser; settings last until you close the page."});
-    $("clr").addEventListener("click",()=>{["setup","apps","ivmarks","ivtab",...T.map(t=>"cv_"+t)].forEach(LS.del);cvs={};apps=[];iv.marks={};setup={key:"",model:"claude-sonnet-5-5",nm:"",pos:"",em:""};["key","nm","pos","em"].forEach(k=>$(k).value="");$("model").value=setup.model;T.forEach(showSlot);drawApps();iAll();$("status").textContent="All your data has been removed from this browser."});
-  }
-  const ok=await Store.init();
-  if(!ok){$("status").textContent="Saving isn't available in this view: your CVs and applications last only until you close the page.";return}
-  const timer=setTimeout(()=>{$("status").textContent="Still loading your saved data…"},10000);
-  try{await Promise.all(T.map(async t=>{const v=await Store.getCV(t);if(v)cvs[t]=v}));T.forEach(showSlot);await loadApps();clearTimeout(timer);if($("status").textContent.startsWith("Still"))$("status").textContent=""}
-  catch(e){clearTimeout(timer);$("status").textContent="Could not load your saved data."}
-})();
+addEventListener("claude:export",e=>{e.detail.setRows("#atab",apps.map(x=>({Job:[x.a&&x.a.role,x.a&&x.a.employer].filter(Boolean).join(", "),Type:x.a&&x.a.track||"",Status:SL[stOf(x)],Submitted:x.submitted||""})));e.detail.setRows("#iv-list",Q.map(q=>({Track:q.s,Topic:q.c,Question:q.q,Answer:q.a.map(x=>x[0]+": "+x[1]).join(" | "),Tip:q.t||"",Status:iv.marks[ikey(q)]==="ok"?"Practised":iv.marks[ikey(q)]==="no"?"Needs work":""})))});
+route();iAll();loadApps();
+$("clr").addEventListener("click",()=>{["apps","ivmarks","ivtab"].forEach(LS.del);apps=[];iv.marks={};drawApps();iAll();$("asum").textContent="All your data has been removed from this browser."});
 }
 </script>
-<script type="module">const h=self.claude?.hot,$=i=>document.getElementById(i),v=e=>/checkbox|radio/.test(e.type)?e.checked:e.value,was={},t={},L=new Promise(r=>addEventListener('DOMContentLoaded',r)).then(()=>document.querySelectorAll('input,textarea,select').forEach(e=>{if(/^[cr]|-o/.test(e.type)||!/[^a-z](file|select-m.*|pass(wd|words?|code|phrase|port)?|pwd|[a-z]*(secret|token)|(api|private)[\W_]*keys?|cc(n.*)?|(credit|debit)?card(n.*)?|cv[vc]|security[\W_]*(code|num.*)|ssn|iban|pin(code)?|t?otp|(account|routing)[\W_]*n(um(ber)?|o)|one-time)[^a-z]/i.test(['',e.type,e.id,e.name,e.autocomplete,e.ariaLabel,e.placeholder,e.labels?.[0]?.textContent,''].join().replace(/[A-Z]+/g,c=>' '+c)))was[e.id]=v(e)}));let n=0;for(const x of['keydown','pointerdown'])addEventListener(x,e=>e.isTrusted&&(n=0),true);addEventListener('input',e=>{t[e.target.id]=1;h?.snapshot(()=>({_:Object.keys(t).filter(i=>i in was&&$(i)).map(i=>[i,was[i],v($(i))]),n:n+1}))},true);h?.ready(async d=>{await L;if((n=d.n|0)<9)d._?.forEach(([i,a,b])=>{const e=$(i),c=e&&v(e);if(e&&was[i]===a&&c!==b)if(b===!!b)e.click();else if(e.value=b,e.value!==b)e.value=c;else for(const x of['input','change'])e.dispatchEvent(new Event(x,{bubbles:true}))})})</script>
 </body>
 </html>
