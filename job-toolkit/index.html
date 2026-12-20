@@ -7,14 +7,14 @@
 <meta name="claude:search" content="A free job application toolkit for researchers and economists, with three tabs. Match a job: keep academic, policy and industry CVs in your browser, paste a job description, and get a criterion-by-criterion match score, CV edits and a draft cover letter, using your own Claude API key. Applications: track each job from submitted to offer or rejection with a flow chart. Interview prep: a flashcard-style question bank with a timer.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=EB+Garamond:ital,wght@0,400;0,500;0,600;0,700;1,400;1,600&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Lato:ital,wght@0,400;0,700;0,900;1,400;1,700&display=swap" rel="stylesheet">
 <style>
 :root{color-scheme:light dark;--bg:light-dark(#ffffff,#0d1416);--ink:light-dark(#14161a,#e8eeee);--mute:light-dark(#5a6168,#9db0b2);--teal:light-dark(#0b5d63,#5fc4c9);--band:light-dark(#0b5d63,#0a3438);--panel:light-dark(#f3f6f6,#132024);--rule:light-dark(#d9dfe0,#26383c);--good:light-dark(#1f7a3e,#6fd39a);--mid:light-dark(#9a6a00,#f0c35a);--warn:light-dark(#b23a1e,#ff9a7a)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 html,body{margin:0}
-body{background:var(--bg);color:var(--ink);font:16px/1.55 "EB Garamond",Georgia,serif,sans-serif;overflow-x:clip}
-h1,h2,h3{font-family:"EB Garamond",Georgia,serif;font-weight:700;line-height:1.1;margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.55 "Lato",system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Lato",system-ui,sans-serif;font-weight:700;line-height:1.1;margin:0}
 button,select{font:inherit;cursor:pointer}
 button:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-visible,summary:focus-visible,a:focus-visible{outline:3px solid var(--teal);outline-offset:2px}
 .band{padding-block:clamp(24px,4vw,48px);padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px))}
@@ -57,7 +57,7 @@ nav.views a[aria-current=page]{background:#fff;color:#0b5d63;border-color:#fff}
 .top{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:28px;align-items:start}
 @media(max-width:880px){.top{grid-template-columns:1fr}}
 label{font-weight:600;display:block;margin-bottom:6px}
-textarea,select,input[type=text],input[type=password],input[type=search],input[type=date]{width:100%;font:16px/1.5 "EB Garamond",Georgia,serif;border:1.5px solid var(--rule);border-radius:10px;background:var(--bg);color:var(--ink);padding:10px 12px}
+textarea,select,input[type=text],input[type=password],input[type=search],input[type=date]{width:100%;font:16px/1.5 "Lato",system-ui,sans-serif;border:1.5px solid var(--rule);border-radius:10px;background:var(--bg);color:var(--ink);padding:10px 12px}
 #jd{min-height:300px;resize:vertical}
 .row{display:flex;flex-wrap:wrap;gap:12px;align-items:center;margin-top:14px}
 .row select{width:auto;min-height:44px}
@@ -65,7 +65,7 @@ textarea,select,input[type=text],input[type=password],input[type=search],input[t
 .slot{border-top:1px solid var(--rule);padding:14px 0}
 .slot:first-of-type{border-top:0;padding-top:4px}
 .slot h3{font-size:19px;display:flex;justify-content:space-between;gap:8px;align-items:baseline}
-.slot h3 small{font:500 13px "EB Garamond",Georgia,serif;color:var(--mute)}
+.slot h3 small{font:500 13px "Lato",system-ui,sans-serif;color:var(--mute)}
 .slot .ok{color:var(--good)}
 .file{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
 .file input[type=file]{font-size:14px;max-width:100%}
@@ -117,7 +117,7 @@ details textarea{min-height:140px;margin-top:6px;font-size:14px}
 #out .wrap{display:grid;gap:28px}
 .verdict{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.4fr);gap:28px;align-items:center}
 @media(max-width:760px){.verdict{grid-template-columns:1fr}}
-.score{font:700 clamp(56px,9vw,96px)/1 "EB Garamond",Georgia,serif;color:var(--teal)}
+.score{font:700 clamp(56px,9vw,96px)/1 "Lato",system-ui,sans-serif;color:var(--teal)}
 .meter{height:14px;border-radius:7px;background:var(--rule);overflow:hidden;margin-top:12px;position:relative}
 .meter i{display:block;height:100%;background:var(--teal)}
 .meter b{position:absolute;left:50%;top:-4px;bottom:-4px;width:2px;background:var(--ink)}
@@ -187,12 +187,12 @@ details textarea{min-height:140px;margin-top:6px;font-size:14px}
 .kpis{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:14px}
 @media(max-width:900px){.kpis{grid-template-columns:repeat(3,minmax(0,1fr))}}
 .kpi{border-top:3px solid var(--rule);padding-top:8px}
-.kpi b{display:block;font:700 clamp(30px,4vw,42px)/1.05 "EB Garamond",Georgia,serif}
+.kpi b{display:block;font:700 clamp(30px,4vw,42px)/1.05 "Lato",system-ui,sans-serif}
 .kpi span{font-size:14px;color:var(--mute)}
 .kpi.sub{border-color:var(--teal)}.kpi.int{border-color:var(--mid)}.kpi.off{border-color:var(--good)}.kpi.rej{border-color:var(--warn)}
 .flow{background:var(--panel);border:1px solid var(--rule);border-radius:14px;padding:clamp(12px,2vw,20px)}
 #sankey{display:block;width:100%;height:340px}
-#sankey text{font:13px "EB Garamond",Georgia,serif;fill:var(--ink)}
+#sankey text{font:13px "Lato",system-ui,sans-serif;fill:var(--ink)}
 #sankey .n{font-weight:600}
 #flowcap{font-size:14px;color:var(--mute);margin-top:8px}
 .tbar{display:grid;gap:10px}
@@ -254,7 +254,7 @@ details textarea{min-height:140px;margin-top:6px;font-size:14px}
 .imeta{display:flex;flex-wrap:wrap;gap:8px;font-size:13px;color:var(--mute);margin-bottom:12px}
 #iv-q{font-size:clamp(24px,3.2vw,34px)}
 .ctrl{display:flex;flex-wrap:wrap;gap:10px;margin-top:22px}
-.timer{font:600 28px/1 "EB Garamond",Georgia,serif;font-variant-numeric:tabular-nums;color:var(--teal);margin-left:auto;align-self:center}
+.timer{font:600 28px/1 "Lato",system-ui,sans-serif;font-variant-numeric:tabular-nums;color:var(--teal);margin-left:auto;align-self:center}
 .timer.over{color:var(--warn)}
 .ans{margin-top:22px;border-top:1px solid var(--rule);padding-top:18px}
 .ans ul{margin:0;padding-left:1.1em}.ans li{margin-bottom:.6em}.ans li b{color:var(--teal)}
