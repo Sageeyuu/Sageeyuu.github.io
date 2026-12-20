@@ -1,0 +1,377 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CV and job match checker</title>
+<meta name="claude:search" content="A free job application helper for researchers and economists. Store an academic, a policy and an industry CV in your own browser, paste a job description, and it classifies the job, scores how well the matching CV fits each criterion, and above a 50% match suggests what to emphasise, CV edits and a draft cover letter. Uses your own Claude API key. Similar to a resume matcher or ATS checker.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Libre+Caslon+Text:wght@400;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0d1416);--ink:light-dark(#14161a,#e8eeee);--mute:light-dark(#5a6168,#9db0b2);--teal:light-dark(#0b5d63,#5fc4c9);--band:light-dark(#0b5d63,#0a3438);--panel:light-dark(#f3f6f6,#132024);--rule:light-dark(#d9dfe0,#26383c);--good:light-dark(#1f7a3e,#6fd39a);--mid:light-dark(#9a6a00,#f0c35a);--warn:light-dark(#b23a1e,#ff9a7a)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Libre Caslon Text",Georgia,serif;font-weight:700;line-height:1.1;margin:0}
+button,select{font:inherit;cursor:pointer}
+button:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-visible,summary:focus-visible{outline:3px solid var(--teal);outline-offset:2px}
+.band{padding-block:clamp(24px,4vw,48px);padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px))}
+.wrap{max-width:1240px;margin:0 auto}
+.btn{min-height:44px;padding:0 18px;border-radius:10px;border:1.5px solid var(--teal);background:transparent;color:var(--teal);font-weight:600}
+.btn.main{background:var(--teal);color:var(--bg)}
+.btn:disabled{opacity:.5;cursor:default}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+header{background:var(--band);color:#fff}
+header h1{font-size:clamp(32px,5vw,48px)}
+header p{margin:.5rem 0 0;max-width:66ch;opacity:.9}
+</style>
+<header class="band">
+  <div class="wrap">
+    <h1>CV and job match checker</h1>
+    <p>Paste a job description. The page works out whether it is an academic, policy or industry job, checks it against the matching CV, and drafts a cover letter when the match is above 50%. Everything stays in your own browser; the analysis runs on Claude with your own API key. Made by <a href="/" style="color:#fff">Jinghui Yu</a>.</p>
+  </div>
+</header>
+
+<style>
+.top{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:28px;align-items:start}
+@media(max-width:880px){.top{grid-template-columns:1fr}}
+.card{background:var(--panel);border:1px solid var(--rule);border-radius:14px;padding:clamp(18px,3vw,28px)}
+label{font-weight:600;display:block;margin-bottom:6px}
+textarea,select,input[type=text]{width:100%;font:16px/1.5 Inter,sans-serif;border:1.5px solid var(--rule);border-radius:10px;background:var(--bg);color:var(--ink);padding:10px 12px}
+#jd{min-height:300px;resize:vertical}
+.row{display:flex;flex-wrap:wrap;gap:12px;align-items:center;margin-top:14px}
+.row select{width:auto;min-height:44px}
+.status{font-size:15px;color:var(--mute);margin-top:12px;min-height:1.5em}
+.slot{border-top:1px solid var(--rule);padding:14px 0}
+.slot:first-of-type{border-top:0;padding-top:4px}
+.slot h3{font-size:19px;display:flex;justify-content:space-between;gap:8px;align-items:baseline}
+.slot h3 small{font:500 13px Inter,sans-serif;color:var(--mute)}
+.slot .ok{color:var(--good)}
+.file{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
+.file input[type=file]{font-size:14px;max-width:100%}
+details{margin-top:8px}
+summary{cursor:pointer;color:var(--teal);font-size:14px;min-height:32px}
+details textarea{min-height:140px;margin-top:6px;font-size:14px}
+.note{font-size:13px;color:var(--mute)}
+</style>
+<main class="band">
+  <div class="wrap top">
+    <section class="card">
+      <label for="jd">Job description</label>
+      <textarea id="jd" placeholder="Paste the full job advert, including the person specification and essential criteria."></textarea>
+      <div class="row">
+        <label for="track" style="margin:0">Job type</label>
+        <select id="track">
+          <option value="auto">Detect automatically</option>
+          <option>Academia</option><option>Policy</option><option>Industry</option>
+        </select>
+        <button class="btn main" id="go">Check match</button>
+      </div>
+      <div class="status" id="status" role="status"></div>
+    </section>
+    <aside class="card" aria-label="Your CVs">
+      <h2 style="font-size:24px;margin-bottom:10px">Setup</h2>
+      <div class="slot" style="padding-top:4px">
+        <label for="key">Claude API key</label>
+        <input type="password" id="key" autocomplete="off" placeholder="sk-ant-…">
+        <p class="note">Get one at <a href="https://console.anthropic.com" style="color:var(--teal)">console.anthropic.com</a>. Usage is billed to your own API account. The key is kept only in this browser and sent only to Anthropic.</p>
+        <label for="model" style="margin-top:10px">Model</label>
+        <input type="text" id="model" value="claude-sonnet-5-5">
+        <label for="nm" style="margin-top:10px">Your name (for the letter)</label>
+        <input type="text" id="nm" placeholder="Full name">
+        <label for="pos" style="margin-top:10px">Current position (for the letter header)</label>
+        <input type="text" id="pos" placeholder="e.g. Research Associate, University of …">
+        <label for="em" style="margin-top:10px">Email (for the letter header)</label>
+        <input type="text" id="em" placeholder="you@example.com">
+        <div class="row"><button class="btn" id="svset">Save setup</button><button class="btn" id="clr">Clear all my data</button></div>
+      </div>
+      <h2 style="font-size:24px;margin-bottom:10px">Your CVs</h2>
+      <div id="slots"></div>
+      <p class="note">Upload a PDF, .tex or .txt file, or paste the text. Stored only in this browser.</p>
+    </aside>
+  </div>
+</main>
+
+<style>
+#out .wrap{display:grid;gap:28px}
+.verdict{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.4fr);gap:28px;align-items:center}
+@media(max-width:760px){.verdict{grid-template-columns:1fr}}
+.score{font:700 clamp(56px,9vw,96px)/1 "Libre Caslon Text",Georgia,serif;color:var(--teal)}
+.meter{height:14px;border-radius:7px;background:var(--rule);overflow:hidden;margin-top:12px;position:relative}
+.meter i{display:block;height:100%;background:var(--teal)}
+.meter b{position:absolute;left:50%;top:-4px;bottom:-4px;width:2px;background:var(--ink)}
+.kv{color:var(--mute);margin-top:8px}
+.verdict h2{font-size:clamp(26px,3.5vw,36px)}
+.chip{display:inline-block;padding:2px 12px;border-radius:12px;border:1px solid var(--rule);font-size:14px;margin-right:6px}
+.crit{width:100%;border-collapse:collapse;font-size:15px}
+.crit th,.crit td{text-align:left;vertical-align:top;padding:10px 8px;border-bottom:1px solid var(--rule)}
+.crit th{font-weight:600;color:var(--mute);font-size:13px}
+.pill{display:inline-block;padding:1px 10px;border-radius:10px;font-size:13px;font-weight:600;color:var(--bg)}
+.pill.met{background:var(--good)}.pill.partial{background:var(--mid)}.pill.missing{background:var(--warn)}
+.cols{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:28px}
+@media(max-width:760px){.cols{grid-template-columns:1fr}}
+.cols ul{margin:8px 0 0;padding-left:1.1em}.cols li{margin-bottom:.5em}
+.sec h3{font-size:22px;color:var(--teal)}
+.letter{white-space:pre-wrap;font:16px/1.65 Georgia,serif;background:var(--bg);border:1px solid var(--rule);border-radius:10px;padding:clamp(16px,3vw,32px);max-height:none}
+.copy{display:flex;flex-wrap:wrap;gap:10px;margin:12px 0}
+.low{border-left:4px solid var(--warn);padding:12px 16px;background:var(--panel);border-radius:0 10px 10px 0}
+</style>
+<section class="band" id="out" hidden style="border-top:1px solid var(--rule)">
+  <div class="wrap">
+    <div class="verdict">
+      <div>
+        <div class="score" id="score">0%</div>
+        <div class="meter" aria-hidden="true"><i id="meter" style="width:0"></i><b title="50% threshold"></b></div>
+        <div class="kv">Weighted match: essential criteria count double. The line marks 50%.</div>
+      </div>
+      <div>
+        <div id="tags"></div>
+        <h2 id="role" style="margin-top:10px"></h2>
+        <p id="why" style="margin:.6rem 0 0"></p>
+      </div>
+    </div>
+    <div class="scroll"><table class="crit stack" id="crit"><thead><tr><th>Criterion</th><th>Type</th><th>Match</th><th>Evidence from your CV</th></tr></thead><tbody></tbody></table></div>
+    <div class="cols">
+      <div class="sec"><h3>Strengths to lead with</h3><ul id="str"></ul></div>
+      <div class="sec"><h3>Gaps to address</h3><ul id="gap"></ul></div>
+    </div>
+    <div id="lowbox"></div>
+    <div id="recs" hidden>
+      <div class="cols">
+        <div class="sec"><h3>Emphasise in the cover letter</h3><ul id="emph"></ul></div>
+        <div class="sec"><h3>Changes to your CV</h3><ul id="cvch"></ul></div>
+      </div>
+      <div class="sec" style="margin-top:28px">
+        <h3>Draft cover letter</h3>
+        <div class="copy">
+          <button class="btn main" id="cpt">Copy as text</button>
+          <button class="btn" id="cpl">Copy as LaTeX</button>
+          <span class="status" id="cpmsg" style="margin:0;align-self:center"></span>
+        </div>
+        <div class="letter" id="letter"></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<style>
+#hist ul{list-style:none;margin:12px 0 0;padding:0}
+#hist li button{display:flex;flex-wrap:wrap;justify-content:space-between;gap:8px;width:100%;text-align:left;padding:12px 4px;min-height:44px;border:0;border-bottom:1px solid var(--rule);background:transparent;color:var(--ink)}
+#hist li span{color:var(--mute);font-size:14px}
+</style>
+<section class="band" id="hist" style="border-top:1px solid var(--rule)">
+  <div class="wrap">
+    <h2 style="font-size:26px">Past checks</h2>
+    <ul id="hlist"><li class="note">No checks saved yet.</li></ul>
+  </div>
+</section>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js"></script>
+<script>
+{
+const T=["Academia","Policy","Industry"];
+const DESC={Academia:"Lecturer, assistant professor, postdoc, research associate",Policy:"Government, regulators, think tanks, public bodies",Industry:"Data science, analytics, consultancy, private sector"};
+const $=i=>document.getElementById(i);
+let cvs={},cur=null;
+const LS={get(k,d){try{const v=localStorage.getItem("cvm_"+k);return v==null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{localStorage.setItem("cvm_"+k,JSON.stringify(v));return true}catch(e){return false}},del(k){try{localStorage.removeItem("cvm_"+k)}catch(e){}}};
+let setup=LS.get("setup",{key:"",model:"claude-sonnet-5-5",nm:"",pos:"",em:""});
+function parseJSON(t){const a=t.indexOf("{"),b=t.lastIndexOf("}");if(a<0||b<a)throw new Error("Claude's reply was not in the expected format. Try again.");return JSON.parse(t.slice(a,b+1))}
+async function ask(prompt,max){
+  if(!setup.key)throw new Error("Add your Claude API key in Setup first.");
+  const r=await fetch("https://api.anthropic.com/v1/messages",{method:"POST",headers:{"x-api-key":setup.key,"anthropic-version":"2023-06-01","content-type":"application/json","anthropic-dangerous-direct-browser-access":"true"},body:JSON.stringify({model:setup.model||"claude-sonnet-5-5",max_tokens:max||4000,messages:[{role:"user",content:prompt}]})});
+  const j=await r.json().catch(()=>({}));
+  if(!r.ok)throw new Error((j.error&&j.error.message)||("Request failed ("+r.status+")"));
+  return parseJSON((j.content||[]).filter(c=>c.type==="text").map(c=>c.text).join(""));
+}
+
+function el(tag,text,cls){const e=document.createElement(tag);if(text!=null)e.textContent=text;if(cls)e.className=cls;return e}
+function fillList(id,arr){const u=$(id);u.replaceChildren(...(arr||[]).map(x=>el("li",x)))}
+
+// ---- CV slots ----
+$("slots").innerHTML=T.map(t=>`<div class="slot"><h3>${t} CV <small id="st-${t}">Not added</small></h3><div class="note">${DESC[t]}</div><div class="file"><input type="file" id="f-${t}" accept=".pdf,.tex,.txt,.md" aria-label="Upload ${t} CV"></div><details><summary>View or paste text</summary><textarea id="tx-${t}" aria-label="${t} CV text"></textarea><div class="row" style="margin-top:8px"><button class="btn" id="sv-${t}">Save text</button></div></details></div>`).join("");
+
+function showSlot(t){const c=cvs[t],s=$("st-"+t);if(c&&c.text){s.textContent=(c.name||"Pasted text")+" ✓";s.className="ok";$("tx-"+t).value=c.text}else{s.textContent="Not added";s.className=""}}
+
+async function pdfText(file){
+  if(!window.pdfjsLib)throw new Error("PDF reader did not load. Paste the text instead.");
+  const pdf=await pdfjsLib.getDocument({data:await file.arrayBuffer()}).promise;let out=[];
+  for(let i=1;i<=pdf.numPages;i++){const p=await pdf.getPage(i);const c=await p.getTextContent();out.push(c.items.map(x=>x.str+(x.hasEOL?"\n":" ")).join(""))}
+  return out.join("\n\n").replace(/[ \t]+\n/g,"\n").trim();
+}
+async function saveCV(t,text,name){
+  cvs[t]={text,name,at:Date.now()};showSlot(t);
+  if(!LS.set("cv_"+t,cvs[t]))$("status").textContent="Could not save the "+t+" CV in this browser; it will be kept until you close the page.";
+}
+T.forEach(t=>{
+  $("f-"+t).addEventListener("change",async e=>{const f=e.target.files[0];if(!f)return;$("st-"+t).textContent="Reading…";
+    try{const text=/\.pdf$/i.test(f.name)?await pdfText(f):await f.text();if(!text)throw new Error("No text found in this file. Paste the text instead.");await saveCV(t,text,f.name)}
+    catch(err){$("st-"+t).textContent="Could not read file";$("status").textContent=err.message||String(err)}});
+  $("sv-"+t).addEventListener("click",()=>{const v=$("tx-"+t).value.trim();if(v)saveCV(t,v,"Pasted text")});
+});
+
+// ---- scoring ----
+function scoreOf(crit){let w=0,g=0;(crit||[]).forEach(c=>{const k=c.essential?2:1;w+=k;g+=k*(c.status==="met"?1:c.status==="partial"?.5:0)});return w?Math.round(g/w*100):0}
+
+// ---- prompts ----
+function prompt1(jd,forced){
+  const cvBlock=T.map(t=>`=== ${t.toUpperCase()} CV ===\n${(cvs[t]&&cvs[t].text)||"(not provided)"}`).join("\n\n");
+  return `You are an expert careers adviser for PhD graduates and economists. Assess one job description against a candidate's CVs.
+
+Step 1. Classify the job as exactly one of: "Academia" (lecturer, assistant professor, postdoc, university research associate or fellow), "Policy" (government, civil service, regulators, public bodies, think tanks, international organisations), or "Industry" (companies, data science, analytics, consultancy, finance).${forced?` The user has fixed the type: use "${forced}".`:""}
+Step 2. Use the CV for that type. If it is "(not provided)", use whichever CV is provided and say so in "cv_note".
+Step 3. List the job's selection criteria (essential and desirable; infer from the text if not labelled), 5 to 14 items. For each, judge the candidate's evidence ONLY from the CV text: "met", "partial" or "missing". Quote or paraphrase the concrete CV evidence; never invent experience.
+
+Reply with JSON only, in this shape:
+{"track":"Academia|Policy|Industry","role":"job title","employer":"organisation","track_reason":"one sentence","cv_note":"","criteria":[{"criterion":"short","essential":true,"status":"met|partial|missing","evidence":"one sentence"}],"strengths":["3 to 5 short points"],"gaps":["1 to 4 short points"]}
+
+=== JOB DESCRIPTION ===
+${jd}
+
+${cvBlock}`;
+}
+function prompt2(jd,a){
+  const cv=(cvs[a.track]&&cvs[a.track].text)||T.map(t=>cvs[t]&&cvs[t].text).find(Boolean)||"";
+  return `You are an expert careers adviser and writer for PhD graduates and economists. Using ONLY facts in the CV, help the candidate apply for this job.
+
+Match analysis so far (JSON): ${JSON.stringify({role:a.role,employer:a.employer,track:a.track,criteria:a.criteria,gaps:a.gaps})}
+
+Produce:
+1. "emphasis": 4 to 6 points the cover letter should emphasise, each naming the CV evidence and the criterion it answers.
+2. "cv_changes": 3 to 6 concrete edits to the CV for this job (reorder, reword, add a bullet, cut), each with "section", "change" and "why". Never suggest adding experience the candidate does not have.
+3. "letter": a cover letter body in the spelling convention of the employer's country, about 550 to 750 words, in 5 to 7 paragraphs, no headings or bold labels inside paragraphs. Open by naming the role and stating the candidate's current position and PhD. Address the essential criteria with specific evidence and numbers from the CV. Mention the employer's own priorities from the job description. Be honest about gaps only if it helps; never invent facts, publications, results or names. The final paragraph must be exactly: "Thank you for considering my application. I look forward to hearing from you."
+4. "salutation": e.g. "Dear Members of the Search Committee," for academic posts or "Dear Hiring Manager," otherwise, unless the advert names a person to address.
+5. "recipient_lines": 1 to 3 short address lines for the employer (department, organisation), from the advert.
+6. "re_line": a short subject line, including any job reference number in the advert.
+
+Reply with JSON only:
+{"emphasis":["..."],"cv_changes":[{"section":"...","change":"...","why":"..."}],"salutation":"...","recipient_lines":["..."],"re_line":"...","letter":["paragraph 1","paragraph 2"]}
+
+=== JOB DESCRIPTION ===
+${jd}
+
+=== CV ===
+${cv}`;
+}
+
+// ---- render ----
+function renderA(a){
+  $("out").hidden=false;const s=scoreOf(a.criteria);a.score=s;
+  $("score").textContent=s+"%";$("meter").style.width=s+"%";
+  $("tags").replaceChildren(el("span",a.track,"chip"),el("span",s>=50?"Above 50%":"Below 50%","chip"));
+  $("role").textContent=[a.role,a.employer].filter(Boolean).join(", ");
+  $("why").textContent=[a.track_reason,a.cv_note].filter(Boolean).join(" ");
+  const tb=$("crit").tBodies[0];tb.replaceChildren(...(a.criteria||[]).map(c=>{const tr=el("tr");tr.append(el("td",c.criterion),el("td",c.essential?"Essential":"Desirable"));const td=el("td");td.append(el("span",c.status==="met"?"Met":c.status==="partial"?"Partial":"Missing","pill "+(c.status||"missing")));tr.append(td,el("td",c.evidence));return tr}));
+  fillList("str",a.strengths);fillList("gap",a.gaps);
+}
+let letterText="",latexText="";
+function today(){return new Date().toLocaleDateString("en-GB",{day:"numeric",month:"long",year:"numeric"})}
+function texEsc(s){return String(s).replace(/\\/g,"\\textbackslash{}").replace(/([&%$#_{}])/g,"\\$1").replace(/~/g,"\\textasciitilde{}").replace(/\^/g,"\\textasciicircum{}").replace(/–/g,"--").replace(/—/g,"---")}
+function renderR(r,a){
+  $("recs").hidden=false;fillList("emph",r.emphasis);
+  $("cvch").replaceChildren(...(r.cv_changes||[]).map(c=>{const li=el("li");const b=el("b",(c.section||"")+": ");li.append(b,document.createTextNode((c.change||"")+(c.why?" ("+c.why+")":"")));return li}));
+  const paras=(r.letter||[]).filter(Boolean),date=today(),rec=(r.recipient_lines||[]).filter(Boolean);
+  letterText=[date,"",...rec,"","Re: "+(r.re_line||a.role||""),"",r.salutation||"Dear Hiring Manager,","",paras.join("\n\n"),"","Yours sincerely,",setup.nm||""].join("\n");
+  $("letter").textContent=letterText;
+  latexText=`\\documentclass[11pt,a4paper]{article}
+\\usepackage[T1]{fontenc}
+\\usepackage[utf8]{inputenc}
+\\usepackage{charter}
+\\usepackage[a4paper,top=2cm,bottom=2cm,left=2.3cm,right=2.3cm]{geometry}
+\\usepackage{microtype}
+\\usepackage[hidelinks]{hyperref}
+\\usepackage{xcolor}
+\\definecolor{accent}{RGB}{0,51,102}
+\\setlength{\\parindent}{0pt}
+\\setlength{\\parskip}{0.9em}
+\\pagestyle{empty}
+\\linespread{1.15}
+\\begin{document}
+\\begin{minipage}[t]{0.55\\textwidth}
+  {\\Large\\bfseries\\color{accent} ${texEsc(setup.nm||"Your Name")}}\\\\[2pt]
+${setup.pos?"  "+texEsc(setup.pos)+"\\\\\n":""}${setup.em?"  "+texEsc(setup.em)+"\n":""}
+\\end{minipage}%
+\\hfill
+\\begin{minipage}[t]{0.42\\textwidth}
+  \\raggedleft
+  \\vspace{0.35em}
+${rec.map(l=>"  "+texEsc(l)+"\\\\").join("\n")}
+  ${texEsc(date)}
+\\end{minipage}
+
+\\vspace{0.5em}
+{\\color{accent}\\rule{\\textwidth}{0.6pt}}
+\\vspace{0.3em}
+
+\\textbf{Re: ${texEsc(r.re_line||a.role||"")}}
+
+${texEsc(r.salutation||"Dear Hiring Manager,")}
+
+${paras.map(texEsc).join("\n\n")}
+
+Yours sincerely,\\\\[0.3em]
+\\textbf{${texEsc(setup.nm||"Your Name")}}
+
+\\end{document}
+`;
+}
+function lowBox(a,jd){
+  const box=$("lowbox");box.replaceChildren();if(a.score>=50)return;
+  const d=el("div",null,"low");d.append(el("p","This job matches below 50%, so no cover letter was drafted. The gaps above show what is missing. You can still draft one if you think the CV undersells you."));
+  const b=el("button","Draft a letter anyway","btn");b.addEventListener("click",()=>recommend(jd,a,true));d.append(b);box.append(d);
+}
+
+// ---- history ----
+function saveCheck(rec){let h=LS.get("checks",[]).filter(x=>x.id!==rec.id);h.unshift(rec);h=h.slice(0,25);while(h.length&&!LS.set("checks",h))h.pop();loadHist()}
+function loadHist(){
+  try{const q=LS.get("checks",[]);
+  const u=$("hlist");if(!q.length){u.replaceChildren(el("li","No checks saved yet.","note"));return}
+  u.replaceChildren(...q.map(x=>{const li=el("li"),b=el("button");b.append(el("strong",[x.a.role,x.a.employer].filter(Boolean).join(", ")||"Untitled job"),el("span",`${x.a.track} · ${x.a.score}% · ${new Date(x.at).toLocaleDateString("en-GB")}`));b.addEventListener("click",()=>{$("jd").value=x.jd||"";renderA(x.a);$("recs").hidden=true;$("lowbox").replaceChildren();if(x.r)renderR(x.r,x.a);else lowBox(x.a,x.jd);$("out").scrollIntoView()});li.append(b);return li}))}catch(e){}
+}
+
+// ---- run ----
+let busy=false;
+async function recommend(jd,a,force){
+  $("status").textContent="Drafting recommendations and your cover letter…";
+  try{const r=await ask(prompt2(jd,a),6000);renderR(r,a);$("lowbox").replaceChildren();$("status").textContent="Done. Check every fact in the letter before sending.";if(cur){cur.r=r;saveCheck(cur)}}
+  catch(e){$("status").textContent="Could not draft the letter: "+(e.message||e)}
+}
+$("go").addEventListener("click",async()=>{
+  if(busy)return;const jd=$("jd").value.trim();
+  if(!jd){$("status").textContent="Paste a job description first.";return}
+  if(!T.some(t=>cvs[t]&&cvs[t].text)){$("status").textContent="Add at least one CV on the right first.";return}
+  if(!setup.key){$("status").textContent="Add your Claude API key in Setup first.";$("key").focus();return}
+  busy=true;$("go").disabled=true;$("recs").hidden=true;$("lowbox").replaceChildren();
+  $("status").textContent="Reading the job and checking your CV…";
+  try{
+    const forced=$("track").value==="auto"?"":$("track").value;
+    const a=await ask(prompt1(jd,forced),4000);
+    if(!T.includes(a.track))a.track=forced||"Academia";
+    renderA(a);cur={id:String(Date.now()),at:Date.now(),jd,a};saveCheck(cur);
+    $("out").scrollIntoView({behavior:"smooth"});
+    if(a.score>=50)await recommend(jd,a);else{lowBox(a,jd);$("status").textContent="Match is below 50%."}
+  }catch(e){$("status").textContent="Something went wrong: "+(e.message||e)}
+  busy=false;$("go").disabled=false;
+});
+async function copy(t){try{await navigator.clipboard.writeText(t);$("cpmsg").textContent="Copied."}catch(e){$("cpmsg").textContent="Copy failed. Select the text and copy it instead."}}
+$("cpt").addEventListener("click",()=>copy(letterText));
+$("cpl").addEventListener("click",()=>copy(latexText));
+
+// ---- boot ----
+["key","model","nm","pos","em"].forEach(k=>$(k).value=setup[k]||(k==="model"?"claude-sonnet-5-5":""));
+$("svset").addEventListener("click",()=>{["key","model","nm","pos","em"].forEach(k=>setup[k]=$(k).value.trim());$("status").textContent=LS.set("setup",setup)?"Setup saved in this browser.":"Could not save in this browser; settings last until you close the page."});
+$("clr").addEventListener("click",()=>{["setup","checks",...T.map(t=>"cv_"+t)].forEach(LS.del);cvs={};setup={key:"",model:"claude-sonnet-5-5",nm:"",pos:"",em:""};["key","nm","pos","em"].forEach(k=>$(k).value="");T.forEach(t=>{$("tx-"+t).value="";showSlot(t)});loadHist();$("status").textContent="All your data has been removed from this browser."});
+T.forEach(t=>{const c=LS.get("cv_"+t,null);if(c)cvs[t]=c;showSlot(t)});
+loadHist();
+}
+</script>
+
+</body>
+</html>
