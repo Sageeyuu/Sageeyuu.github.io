@@ -46,6 +46,7 @@ nav.views a[aria-current=page]{background:#fff;color:#0b5d63;border-color:#fff}
     <nav class="views" aria-label="Sections">
       <a href="#applications" data-v="applications">Applications</a>
       <a href="#interview" data-v="interview">Interview prep</a>
+      <a href="#feedback" data-v="feedback">Feedback</a>
     </nav>
   </div>
 </header>
@@ -175,7 +176,59 @@ details textarea{min-height:140px;margin-top:6px;font-size:14px}
         <button class="btn main" id="nAdd">Add</button>
       </div>
     </details>
-    <p class="note">Your applications and practice marks are stored only in this browser. <button class="linkb" id="clr" style="min-height:auto;padding:0">Clear all my data</button></p>
+  </div>
+</section>
+</div>
+
+
+<!-- ================= FEEDBACK ================= -->
+<div id="v-feedback" class="view" hidden>
+<style>
+.fbhead{display:flex;flex-wrap:wrap;gap:16px;justify-content:space-between;align-items:end}
+.fbhead h2{font-size:clamp(28px,4vw,40px)}
+.lessons{margin-top:22px}
+.lessons h3{font-size:20px;margin:0 0 8px}
+.lessons ul{margin:0;padding-left:1.1em}.lessons li{margin-bottom:.45em}
+.lessons li small{color:var(--mute)}
+.fblist{display:flex;flex-direction:column;gap:18px;margin-top:26px}
+.fb h3{font-size:22px;margin:0}
+.fb .meta{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:14px;color:var(--mute);margin:6px 0 14px}
+.fb .pill{display:inline-block;padding:2px 10px;border-radius:12px;border:1px solid var(--rule);background:var(--bg);color:var(--ink);font-size:13px}
+.fb h4{font-size:13px;text-transform:uppercase;letter-spacing:.06em;color:var(--teal);margin:16px 0 6px}
+.fb ul{margin:0;padding-left:1.1em}.fb li{margin-bottom:.4em}
+.fb .todo{list-style:none;padding:0}
+.fb .todo label{display:flex;gap:10px;align-items:flex-start;cursor:pointer}
+.fb .todo input{width:20px;height:20px;margin-top:3px;accent-color:var(--teal);flex:none}
+.fb .todo .done span{text-decoration:line-through;color:var(--mute)}
+.fb .acts{display:flex;gap:18px;margin-top:14px}
+.fbform{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-top:12px}
+.fbform .full{grid-column:1/-1}
+.fbform label{display:block;font-size:13px;font-weight:600;margin-bottom:4px}
+.fbform textarea{min-height:96px;font-size:15px}
+@media(max-width:700px){.fbform{grid-template-columns:1fr}}
+</style>
+<section class="band">
+  <div class="wrap">
+    <div class="fbhead"><h2>Feedback</h2><span class="note" id="fbsum"></span></div>
+    <p class="note" style="margin-top:6px">What panels told you after each application, and what you're changing because of it. Stored only in this browser.</p>
+    <div class="lessons card" id="lessons" hidden></div>
+    <div class="fblist" id="fblist"></div>
+    <details id="fbadd" style="margin-top:26px">
+      <summary style="font-size:16px;font-weight:600" id="fbaddt">Add feedback</summary>
+      <div class="fbform">
+        <div><label for="fJob">Job</label><input type="text" id="fJob" placeholder="e.g. Research Assistant"></div>
+        <div><label for="fEmp">Employer</label><input type="text" id="fEmp"></div>
+        <div><label for="fOut">Outcome</label><input type="text" id="fOut" placeholder="e.g. Not offered, ranked second"></div>
+        <div><label for="fDate">Date of feedback</label><input type="date" id="fDate"></div>
+        <div class="full"><label for="fWhy">Why they chose someone else (one point per line)</label><textarea id="fWhy"></textarea></div>
+        <div class="full"><label for="fGood">What went well (one point per line)</label><textarea id="fGood"></textarea></div>
+        <div class="full"><label for="fHow">How to stand out next time (one point per line)</label><textarea id="fHow"></textarea></div>
+        <div class="full"><label for="fTodo">To-do list (one item per line)</label><textarea id="fTodo"></textarea></div>
+        <div class="full"><label for="fNote">Other notes</label><textarea id="fNote"></textarea></div>
+        <div class="full" style="display:flex;gap:12px"><button class="btn main" id="fSave">Save feedback</button><button class="btn" id="fCancel" hidden>Cancel editing</button><span class="note" id="fMsg" style="align-self:center"></span></div>
+      </div>
+    </details>
+    <p class="note">Your applications, feedback and practice marks are stored only in this browser. <button class="linkb" id="clr" style="min-height:auto;padding:0">Clear all my data</button></p>
   </div>
 </section>
 </div>
@@ -269,10 +322,13 @@ const LS={get(k,d){try{const v=localStorage.getItem(CFG.prefix+k);return v==null
 const Store={
   async listApps(){return LS.get("apps",[])},
   async putApp(r){const a=LS.get("apps",[]).filter(x=>x.id!==r.id);a.push(r);a.sort((x,y)=>y.at-x.at);if(!LS.set("apps",a))throw new Error("browser storage is full or blocked")},
-  async delApp(id){LS.set("apps",LS.get("apps",[]).filter(x=>x.id!==id))}
+  async delApp(id){LS.set("apps",LS.get("apps",[]).filter(x=>x.id!==id))},
+  async listFb(){return LS.get("fb",[])},
+  async putFb(r){const a=LS.get("fb",[]).filter(x=>x.id!==r.id);a.push(r);a.sort((x,y)=>y.at-x.at);if(!LS.set("fb",a))throw new Error("browser storage is full or blocked")},
+  async delFb(id){LS.set("fb",LS.get("fb",[]).filter(x=>x.id!==id))}
 };
-const VIEWS=["applications","interview"];
-function route(){const v=VIEWS.includes(location.hash.slice(1))?location.hash.slice(1):"applications";VIEWS.forEach(x=>$("v-"+x).hidden=x!==v);document.querySelectorAll("nav.views a").forEach(a=>a.setAttribute("aria-current",a.dataset.v===v?"page":"false"));if(v==="applications")drawApps()}
+const VIEWS=["applications","interview","feedback"];
+function route(){const v=VIEWS.includes(location.hash.slice(1))?location.hash.slice(1):"applications";VIEWS.forEach(x=>$("v-"+x).hidden=x!==v);document.querySelectorAll("nav.views a").forEach(a=>a.setAttribute("aria-current",a.dataset.v===v?"page":"false"));if(v==="applications")drawApps();if(v==="feedback")drawFb()}
 addEventListener("hashchange",route);
 
 // ================= applications =================
@@ -653,10 +709,44 @@ $("iv-tbtn").addEventListener("click",()=>{if(tm){iStop();return}$("iv-tbtn").te
 $("iv-ans").addEventListener("click",e=>{const b=e.target.closest("button");if(!b||!b.id)return;const q=ipool()[iv.idx],k=ikey(q),v=b.id==="iv-ok"?"ok":"no";if(iv.marks[k]===v)delete iv.marks[k];else iv.marks[k]=v;isave();iProg();iCard();iList()});
 $("iv-search").addEventListener("input",()=>{iv.idx=0;iv.shown=false;iCard();iList()});
 
+// ================= feedback =================
+let fbs=[],fbEdit=null;
+const lines=t=>(t||"").split("\n").map(x=>x.replace(/^[-•*\s]+/,"").trim()).filter(Boolean);
+async function loadFb(){try{fbs=await Store.listFb()}catch(e){$("fbsum").textContent="Could not load feedback."}drawFb()}
+function drawFb(){
+  $("fbsum").textContent=fbs.length?fbs.length+" record"+(fbs.length===1?"":"s"):"";
+  const L=$("lessons"),all=[];fbs.forEach(f=>(f.how||[]).forEach(h=>all.push([h,[f.job,f.emp].filter(Boolean).join(", ")])));
+  L.hidden=!all.length;L.replaceChildren(el("h3","Lessons so far"));const ul=el("ul");all.forEach(([h,src])=>{const li=el("li",h+" ");li.append(el("small","("+src+")"));ul.append(li)});L.append(ul);
+  const box=$("fblist");
+  if(!fbs.length){box.replaceChildren(el("p","No feedback saved yet. Add some below after your next result.","note"));return}
+  box.replaceChildren(...fbs.map(f=>{const c=el("article",null,"card fb");
+    c.append(el("h3",[f.job,f.emp].filter(Boolean).join(", ")||"Untitled"));
+    const m=el("div",null,"meta");if(f.out)m.append(el("span",f.out,"pill"));if(f.date)m.append(el("span",fmtD(f.date)+" "+(pd(f.date)||new Date()).getFullYear()));c.append(m);
+    const sec=(t,xs)=>{if(!xs||!xs.length)return;c.append(el("h4",t));const u=el("ul");xs.forEach(x=>u.append(el("li",x)));c.append(u)};
+    sec("Why they chose someone else",f.why);sec("What went well",f.good);sec("How to stand out next time",f.how);
+    if(f.todo&&f.todo.length){c.append(el("h4","To-do"));const u=el("ul",null,"todo");
+      f.todo.forEach((t,i)=>{const li=el("li",null,t.done?"done":""),lb=el("label"),cb=el("input");cb.type="checkbox";cb.checked=!!t.done;
+        cb.addEventListener("change",async()=>{const r=copyObj(f);r.todo[i].done=cb.checked;await saveFb(r)});lb.append(cb,el("span",t.t));li.append(lb);u.append(li)});c.append(u)}
+    if(f.note){c.append(el("h4","Notes"));c.append(el("p",f.note))}
+    const a=el("div",null,"acts"),e=el("button","Edit","linkb"),d=el("button","Remove","linkb");
+    e.addEventListener("click",()=>fbFill(f));d.addEventListener("click",async()=>{try{await Store.delFb(f.id);fbs=fbs.filter(y=>y.id!==f.id);drawFb()}catch(_){}});
+    a.append(e,d);c.append(a);return c}))}
+async function saveFb(r){try{await Store.putFb(r);fbs=fbs.filter(x=>x.id!==r.id);fbs.push(r);fbs.sort((x,y)=>y.at-x.at);drawFb();return true}catch(e){$("fMsg").textContent="Could not save: "+(e.message||e);return false}}
+const FF={fJob:"job",fEmp:"emp",fOut:"out",fDate:"date",fNote:"note"},FL={fWhy:"why",fGood:"good",fHow:"how"};
+function fbFill(f){fbEdit=f;Object.entries(FF).forEach(([i,k])=>$(i).value=f[k]||"");Object.entries(FL).forEach(([i,k])=>$(i).value=(f[k]||[]).join("\n"));$("fTodo").value=(f.todo||[]).map(t=>t.t).join("\n");
+  $("fbadd").open=true;$("fbaddt").textContent="Edit feedback";$("fSave").textContent="Save changes";$("fCancel").hidden=false;$("fbadd").scrollIntoView({behavior:"smooth",block:"start"})}
+function fbReset(){fbEdit=null;[...Object.keys(FF),...Object.keys(FL),"fTodo"].forEach(i=>$(i).value="");$("fbaddt").textContent="Add feedback";$("fSave").textContent="Save feedback";$("fCancel").hidden=true}
+$("fCancel").addEventListener("click",fbReset);
+$("fSave").addEventListener("click",async()=>{if(!$("fJob").value.trim()&&!$("fEmp").value.trim()){$("fJob").focus();return}
+  const old=fbEdit,r=old?copyObj(old):{id:String(Date.now()),at:Date.now()};
+  Object.entries(FF).forEach(([i,k])=>r[k]=$(i).value.trim());Object.entries(FL).forEach(([i,k])=>r[k]=lines($(i).value));
+  const prev={};(old&&old.todo||[]).forEach(t=>prev[t.t]=t.done);r.todo=lines($("fTodo").value).map(t=>({t,done:!!prev[t]}));
+  if(await saveFb(r)){fbReset();$("fbadd").open=false;$("fMsg").textContent="Saved."}});
+
 // ================= export + boot =================
 addEventListener("claude:export",e=>{e.detail.setRows("#atab",apps.map(x=>({Job:[x.a&&x.a.role,x.a&&x.a.employer].filter(Boolean).join(", "),Type:x.a&&x.a.track||"",Status:SL[eff(x)],Submitted:x.submitted||""})));e.detail.setRows("#iv-list",Q.map(q=>({Track:q.s,Topic:q.c,Question:q.q,Answer:q.a.map(x=>x[0]+": "+x[1]).join(" | "),Tip:q.t||"",Status:iv.marks[ikey(q)]==="ok"?"Practised":iv.marks[ikey(q)]==="no"?"Needs work":""})))});
-route();iAll();loadApps();
-$("clr").addEventListener("click",()=>{["apps","ivmarks","ivtab","ghostweeks"].forEach(LS.del);apps=[];iv.marks={};gw=Object.assign({},GW_DEF);T.forEach(t=>$("gw-"+t).value=gw[t]);drawApps();iAll();$("asum").textContent="All your data has been removed from this browser."});
+route();iAll();loadApps();loadFb();
+$("clr").addEventListener("click",()=>{["apps","ivmarks","ivtab","ghostweeks","fb"].forEach(LS.del);apps=[];fbs=[];drawFb();iv.marks={};gw=Object.assign({},GW_DEF);T.forEach(t=>$("gw-"+t).value=gw[t]);drawApps();iAll();$("asum").textContent="All your data has been removed from this browser."});
 }
 </script>
 </body>
