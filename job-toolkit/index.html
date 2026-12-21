@@ -4,12 +4,12 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Job application toolkit</title>
-<meta name="claude:search" content="A free job application toolkit for researchers and economists, with two tabs. Applications: track each job from submitted to interview, offer or rejection, with summary counts, a flow chart and a breakdown by academic, policy and industry jobs. Interview prep: a flashcard-style question bank with a two-minute timer, answer outlines and practice marks. Everything stays in your own browser.">
+<meta name="claude:search" content="A free job application toolkit for researchers and economists, with two tabs. Applications: track each job from submitted to interview, offer, rejection or ghosted, with summary counts, a flow chart and a breakdown by academic, policy and industry jobs. Interview prep: a flashcard-style question bank with a two-minute timer, answer outlines and practice marks. Everything stays in your own browser.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Lato:ital,wght@0,400;0,700;0,900;1,400;1,700&display=swap" rel="stylesheet">
 <style>
-:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0d1416);--ink:light-dark(#14161a,#e8eeee);--mute:light-dark(#5a6168,#9db0b2);--teal:light-dark(#0b5d63,#5fc4c9);--band:light-dark(#0b5d63,#0a3438);--panel:light-dark(#f3f6f6,#132024);--rule:light-dark(#d9dfe0,#26383c);--good:light-dark(#1f7a3e,#6fd39a);--mid:light-dark(#9a6a00,#f0c35a);--warn:light-dark(#b23a1e,#ff9a7a)}
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0d1416);--ink:light-dark(#14161a,#e8eeee);--mute:light-dark(#5a6168,#9db0b2);--teal:light-dark(#0b5d63,#5fc4c9);--band:light-dark(#0b5d63,#0a3438);--panel:light-dark(#f3f6f6,#132024);--rule:light-dark(#d9dfe0,#26383c);--good:light-dark(#1f7a3e,#6fd39a);--mid:light-dark(#9a6a00,#f0c35a);--warn:light-dark(#b23a1e,#ff9a7a);--ghost:light-dark(#7a6f9b,#b3a8d6)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 html,body{margin:0}
@@ -101,12 +101,12 @@ details textarea{min-height:140px;margin-top:6px;font-size:14px}
 #apps .wrap{display:grid;gap:28px}
 .ahead{display:flex;flex-wrap:wrap;justify-content:space-between;gap:12px;align-items:end}
 .ahead h2{font-size:clamp(28px,4vw,40px)}
-.kpis{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:14px}
+.kpis{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:14px}
 @media(max-width:900px){.kpis{grid-template-columns:repeat(3,minmax(0,1fr))}}
 .kpi{border-top:3px solid var(--rule);padding-top:8px}
 .kpi b{display:block;font:700 clamp(30px,4vw,42px)/1.05 "Lato",system-ui,sans-serif}
 .kpi span{font-size:14px;color:var(--mute)}
-.kpi.sub{border-color:var(--teal)}.kpi.int{border-color:var(--mid)}.kpi.off{border-color:var(--good)}.kpi.rej{border-color:var(--warn)}
+.kpi.gh{border-color:var(--ghost)}.kpi.sub{border-color:var(--teal)}.kpi.int{border-color:var(--mid)}.kpi.off{border-color:var(--good)}.kpi.rej{border-color:var(--warn)}
 .flow{background:var(--panel);border:1px solid var(--rule);border-radius:14px;padding:clamp(12px,2vw,20px)}
 #sankey{display:block;width:100%;height:340px}
 #sankey text{font:13px "Lato",system-ui,sans-serif;fill:var(--ink)}
@@ -125,6 +125,9 @@ details textarea{min-height:140px;margin-top:6px;font-size:14px}
 .addf{display:grid;grid-template-columns:repeat(5,minmax(0,1fr)) auto;gap:10px;align-items:end}
 @media(max-width:900px){.addf{grid-template-columns:repeat(2,minmax(0,1fr))}}
 .addf label{font-size:13px;margin-bottom:4px}
+.ghostset{display:flex;flex-wrap:wrap;gap:10px 18px;align-items:center;font-size:14px;color:var(--mute)}
+.ghostset label{display:inline-flex;gap:6px;align-items:center;font-weight:500;margin:0;color:var(--ink)}
+.ghostset input{width:4.2em;min-height:40px;padding:4px 8px;text-align:center}
 .addf input,.addf select{min-height:44px}
 </style>
 <section class="band" id="apps">
@@ -137,6 +140,7 @@ details textarea{min-height:140px;margin-top:6px;font-size:14px}
       <div class="tbar" id="tbar"></div>
       <div class="legend" id="legend" style="margin-top:10px"></div>
     </div>
+    <div class="ghostset" id="ghostset"><span>Mark as ghosted after no reply for</span><label>Academia <input type="number" min="1" max="52" id="gw-Academia"> weeks</label><label>Policy <input type="number" min="1" max="52" id="gw-Policy"> weeks</label><label>Industry <input type="number" min="1" max="52" id="gw-Industry"> weeks</label></div>
     <div class="scroll"><table class="atab stack" id="atab"><thead><tr><th>Job</th><th>Type</th><th>Status</th><th>Submitted</th><th></th></tr></thead><tbody></tbody></table></div>
     <details open>
       <summary style="font-size:16px;font-weight:600">Add an application</summary>
@@ -250,36 +254,40 @@ function route(){const v=VIEWS.includes(location.hash.slice(1))?location.hash.sl
 addEventListener("hashchange",route);
 
 // ================= applications =================
-const ST=[["checked","Not submitted"],["submitted","Submitted, waiting"],["interview","Interview stage"],["offer","Offer"],["rejected","Rejected"],["withdrawn","Withdrawn"]];
+const ST=[["checked","Not submitted"],["submitted","Submitted, waiting"],["ghosted","Ghosted"],["interview","Interview stage"],["offer","Offer"],["rejected","Rejected"],["withdrawn","Withdrawn"]];
 const SL=Object.fromEntries(ST);
-const COL={checked:"var(--rule)",submitted:"var(--teal)",interview:"var(--mid)",offer:"var(--good)",rejected:"var(--warn)",withdrawn:"var(--mute)"};
+const COL={checked:"var(--rule)",submitted:"var(--teal)",interview:"var(--mid)",offer:"var(--good)",rejected:"var(--warn)",ghosted:"var(--ghost)",withdrawn:"var(--mute)"};
 let apps=[];
 function stOf(x){return x.status||"checked"}
+const GW_DEF={Academia:6,Policy:4,Industry:3};
+let gw=Object.assign({},GW_DEF,LS.get("ghostweeks",{}));
+function pd(s){if(!s)return null;const [y,m,d]=s.split("-").map(Number);return new Date(y,m-1,d)}
+function eff(x){const s=stOf(x);if(s!=="submitted")return s;const base=pd(x.since||x.submitted);if(!base)return s;const w=+gw[(x.a&&x.a.track)||"Academia"]||GW_DEF.Academia;return (new Date()-base)/864e5>w*7?"ghosted":s}
 async function saveApp(rec){try{await Store.putApp(rec)}catch(e){$("asum").textContent="Could not save: "+(e.message||e)}const i=apps.findIndex(x=>x.id===rec.id);if(i<0)apps.unshift(rec);else apps[i]=rec;drawApps()}
 function localDate(){const d=new Date();return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0")}
-async function setStatus(rec,v){const r=copyObj(rec);r.status=v;if(v!=="checked"&&!r.submitted)r.submitted=localDate();if(v==="interview"||v==="offer")r.interviewed=true;r.updated=Date.now();await saveApp(r)}
+async function setStatus(rec,v){const r=copyObj(rec);r.status=v;r.since=localDate();if(v!=="checked"&&!r.submitted)r.submitted=localDate();if(v==="interview"||v==="offer")r.interviewed=true;r.updated=Date.now();await saveApp(r)}
 async function loadApps(){try{apps=await Store.listApps()}catch(e){$("asum").textContent="Could not load applications."}drawApps()}
 function counts(){
-  const c={total:apps.length,sub:0,wait:0,int:0,intNow:0,offer:0,rej:0,rejBefore:0,rejAfter:0,wd:0,wdAfter:0,not:0};
-  apps.forEach(x=>{const s=stOf(x),iv=!!x.interviewed||s==="interview"||s==="offer";
+  const c={total:apps.length,sub:0,wait:0,ghost:0,int:0,intNow:0,offer:0,rej:0,rejBefore:0,rejAfter:0,wd:0,wdAfter:0,not:0};
+  apps.forEach(x=>{const s=eff(x),iv=!!x.interviewed||s==="interview"||s==="offer";
     if(s==="checked"){c.not++;return}c.sub++;if(iv)c.int++;
-    if(s==="submitted")c.wait++;if(s==="interview")c.intNow++;if(s==="offer")c.offer++;
+    if(s==="submitted")c.wait++;if(s==="ghosted")c.ghost++;if(s==="interview")c.intNow++;if(s==="offer")c.offer++;
     if(s==="rejected"){c.rej++;iv?c.rejAfter++:c.rejBefore++}if(s==="withdrawn"){c.wd++;if(iv)c.wdAfter++}});
   return c}
 function drawApps(){
   const c=counts();
   $("asum").textContent=c.total?`${c.total} job${c.total===1?"":"s"} tracked`:"";
-  const K=[["Submitted",c.sub,"sub"],["Waiting",c.wait,""],["Interviews",c.int,"int"],["In interview stage",c.intNow,"int"],["Offers",c.offer,"off"],["Rejected",c.rej,"rej"]];
+  const K=[["Submitted",c.sub,"sub"],["Waiting",c.wait,""],["Ghosted",c.ghost,"gh"],["Interviews",c.int,"int"],["In interview stage",c.intNow,"int"],["Offers",c.offer,"off"],["Rejected",c.rej,"rej"]];
   $("kpis").replaceChildren(...K.map(([l,v,k])=>{const d=el("div",null,"kpi "+k);d.append(el("b",String(v)),el("span",l));return d}));
   $("tbar").replaceChildren(...T.map(t=>{const xs=apps.filter(x=>x.a&&x.a.track===t),row=el("div",null,"trow"),bars=el("div",null,"tbars");
-    ST.forEach(([k])=>{const n=xs.filter(x=>stOf(x)===k).length;if(n){const i=el("i");i.style.width=(n/xs.length*100)+"%";i.style.background=COL[k];i.title=SL[k]+": "+n;bars.append(i)}});
+    ST.forEach(([k])=>{const n=xs.filter(x=>eff(x)===k).length;if(n){const i=el("i");i.style.width=(n/xs.length*100)+"%";i.style.background=COL[k];i.title=SL[k]+": "+n;bars.append(i)}});
     row.append(el("span",t),bars,el("span",String(xs.length)));return row}));
   $("legend").replaceChildren(...ST.map(([k,l])=>{const s=el("span");const i=el("i");i.style.background=COL[k];s.append(i,document.createTextNode(l));return s}));
   const tb=$("atab").tBodies[0];
   if(!apps.length){const tr=el("tr"),td=el("td","No applications yet. Add one below.","note");td.colSpan=5;tr.append(td);tb.replaceChildren(tr)}
   else tb.replaceChildren(...apps.map(x=>{const tr=el("tr"),a=x.a||{};
     const t1=el("td");t1.append(el("strong",[a.role,a.employer].filter(Boolean).join(", ")||"Untitled job"));
-    const sel=el("select");sel.setAttribute("aria-label","Status");ST.forEach(([k,l])=>{const o=el("option",l);o.value=k;if(stOf(x)===k)o.selected=true;sel.append(o)});sel.addEventListener("change",()=>setStatus(x,sel.value));
+    const sel=el("select");sel.setAttribute("aria-label","Status");const ev=eff(x);ST.forEach(([k,l])=>{const o=el("option",l);o.value=k;if(ev===k)o.selected=true;sel.append(o)});if(ev==="ghosted"&&stOf(x)==="submitted")sel.title="No reply for over "+(gw[(x.a&&x.a.track)||"Academia"])+" weeks";sel.addEventListener("change",()=>setStatus(x,sel.value));
     const t4=el("td");t4.append(sel);
     const dt=el("input");dt.type="date";dt.value=x.submitted||"";dt.setAttribute("aria-label","Date submitted");dt.addEventListener("change",async()=>{const r=copyObj(x);r.submitted=dt.value;await saveApp(r)});
     const t5=el("td");t5.append(dt);
@@ -291,15 +299,15 @@ function drawApps(){
 function drawSankey(c){
   const svg=$("sankey"),W=svg.clientWidth,H=340,ns="http://www.w3.org/2000/svg";if(!W)return;svg.replaceChildren();
   svg.setAttribute("viewBox",`0 0 ${W} ${H}`);
-  $("flowcap").textContent=c.total?`Tracked ${c.total} → submitted ${c.sub}, not submitted ${c.not}. Of those submitted: ${c.int} reached interview, ${c.wait} waiting, ${c.rejBefore} rejected before interview${c.wd?`, ${c.wd} withdrawn`:""}. After interview: ${c.offer} offer${c.offer===1?"":"s"}, ${c.intNow} in progress, ${c.rejAfter} rejected.`:"";
+  $("flowcap").textContent=c.total?`Tracked ${c.total} → submitted ${c.sub}, not submitted ${c.not}. Of those submitted: ${c.int} reached interview, ${c.wait} waiting, ${c.ghost} ghosted, ${c.rejBefore} rejected before interview${c.wd?`, ${c.wd} withdrawn`:""}. After interview: ${c.offer} offer${c.offer===1?"":"s"}, ${c.intNow} in progress, ${c.rejAfter} rejected.`:"";
   if(!c.total){const t=document.createElementNS(ns,"text");t.setAttribute("x",W/2);t.setAttribute("y",H/2);t.setAttribute("text-anchor","middle");t.textContent="The flow chart appears once you track an application.";svg.append(t);return}
   const narrow=W<560,cols=4,pad=narrow?70:120,nw=10,cx=i=>pad/2+i*((W-pad-nw)/(cols-1));
   const nodes={
     all:{c:0,v:c.total,l:"Tracked",k:"checked"},
     sub:{c:1,v:c.sub,l:"Submitted",k:"submitted"},not:{c:1,v:c.not,l:"Not submitted",k:"checked"},
-    int:{c:2,v:c.int,l:"Interview",k:"interview"},wait:{c:2,v:c.wait,l:"Waiting",k:"submitted"},rej0:{c:2,v:c.rejBefore,l:"Rejected",k:"rejected"},wd0:{c:2,v:c.wd-c.wdAfter,l:"Withdrawn",k:"withdrawn"},
+    int:{c:2,v:c.int,l:"Interview",k:"interview"},wait:{c:2,v:c.wait,l:"Waiting",k:"submitted"},gh0:{c:2,v:c.ghost,l:"Ghosted",k:"ghosted"},rej0:{c:2,v:c.rejBefore,l:"Rejected",k:"rejected"},wd0:{c:2,v:c.wd-c.wdAfter,l:"Withdrawn",k:"withdrawn"},
     off:{c:3,v:c.offer,l:"Offer",k:"offer"},now:{c:3,v:c.intNow,l:"In progress",k:"interview"},rej1:{c:3,v:c.rejAfter,l:"Rejected",k:"rejected"},wd1:{c:3,v:c.wdAfter,l:"Withdrawn",k:"withdrawn"}};
-  const links=[["all","sub"],["all","not"],["sub","int"],["sub","wait"],["sub","rej0"],["sub","wd0"],["int","off"],["int","now"],["int","rej1"],["int","wd1"]];
+  const links=[["all","sub"],["all","not"],["sub","int"],["sub","wait"],["sub","gh0"],["sub","rej0"],["sub","wd0"],["int","off"],["int","now"],["int","rej1"],["int","wd1"]];
   const scale=(H-60)/c.total,gap=14;
   for(let i=0;i<cols;i++){const col=Object.values(nodes).filter(n=>n.c===i&&n.v>0);const tot=col.reduce((s,n)=>s+n.v*scale,0)+gap*(col.length-1);let y=(H-tot)/2;col.forEach(n=>{n.y=y;n.h=Math.max(n.v*scale,2);n.out=n.y;n.in=n.y;y+=n.h+gap})}
   links.forEach(([a,b])=>{const A=nodes[a],B=nodes[b];if(!B.v||!A.v)return;const h=B.v*scale,x0=cx(A.c)+nw,x1=cx(B.c),y0=A.out,y1=B.in,m=(x0+x1)/2;
@@ -313,6 +321,7 @@ function drawSankey(c){
 const sro=new ResizeObserver(()=>drawSankey(counts()));sro.observe($("sankey"));
 $("nStat").replaceChildren(...ST.filter(([k])=>k!=="checked").map(([k,l])=>{const o=el("option",l);o.value=k;return o}));
 $("nDate").value=localDate();
+T.forEach(t=>{const i=$("gw-"+t);i.value=gw[t];i.addEventListener("change",()=>{const v=Math.max(1,Math.min(52,parseInt(i.value)||GW_DEF[t]));i.value=v;gw[t]=v;LS.set("ghostweeks",gw);drawApps()})});
 $("nAdd").addEventListener("click",async()=>{const role=$("nRole").value.trim(),emp=$("nEmp").value.trim();if(!role&&!emp){$("nRole").focus();return}
   const v=$("nStat").value,rec={id:String(Date.now()),at:Date.now(),manual:true,a:{role,employer:emp,track:$("nTrack").value,score:null},status:v,submitted:$("nDate").value,interviewed:v==="interview"||v==="offer",updated:Date.now()};
   await saveApp(rec);$("nRole").value="";$("nEmp").value=""});
@@ -592,9 +601,9 @@ $("iv-ans").addEventListener("click",e=>{const b=e.target.closest("button");if(!
 $("iv-search").addEventListener("input",()=>{iv.idx=0;iv.shown=false;iCard();iList()});
 
 // ================= export + boot =================
-addEventListener("claude:export",e=>{e.detail.setRows("#atab",apps.map(x=>({Job:[x.a&&x.a.role,x.a&&x.a.employer].filter(Boolean).join(", "),Type:x.a&&x.a.track||"",Status:SL[stOf(x)],Submitted:x.submitted||""})));e.detail.setRows("#iv-list",Q.map(q=>({Track:q.s,Topic:q.c,Question:q.q,Answer:q.a.map(x=>x[0]+": "+x[1]).join(" | "),Tip:q.t||"",Status:iv.marks[ikey(q)]==="ok"?"Practised":iv.marks[ikey(q)]==="no"?"Needs work":""})))});
+addEventListener("claude:export",e=>{e.detail.setRows("#atab",apps.map(x=>({Job:[x.a&&x.a.role,x.a&&x.a.employer].filter(Boolean).join(", "),Type:x.a&&x.a.track||"",Status:SL[eff(x)],Submitted:x.submitted||""})));e.detail.setRows("#iv-list",Q.map(q=>({Track:q.s,Topic:q.c,Question:q.q,Answer:q.a.map(x=>x[0]+": "+x[1]).join(" | "),Tip:q.t||"",Status:iv.marks[ikey(q)]==="ok"?"Practised":iv.marks[ikey(q)]==="no"?"Needs work":""})))});
 route();iAll();loadApps();
-$("clr").addEventListener("click",()=>{["apps","ivmarks","ivtab"].forEach(LS.del);apps=[];iv.marks={};drawApps();iAll();$("asum").textContent="All your data has been removed from this browser."});
+$("clr").addEventListener("click",()=>{["apps","ivmarks","ivtab","ghostweeks"].forEach(LS.del);apps=[];iv.marks={};gw=Object.assign({},GW_DEF);T.forEach(t=>$("gw-"+t).value=gw[t]);drawApps();iAll();$("asum").textContent="All your data has been removed from this browser."});
 }
 </script>
 </body>
