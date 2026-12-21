@@ -132,11 +132,12 @@ details textarea{min-height:140px;margin-top:6px;font-size:14px}
 .rates{width:100%;border-collapse:collapse;margin-top:18px;font-size:15px}
 .rates th{font-size:13px;font-weight:600;color:var(--mute);text-align:left;padding:6px 10px 6px 0;border-bottom:1px solid var(--rule)}
 .rates td{padding:9px 10px 9px 0;border-bottom:1px solid var(--rule)}
-.rates td.num,.rates th.num{text-align:right}
+.rates td.num,.rates th.num,.rates td.rt,.rates th.rt{text-align:center}
 .rbar{display:inline-block;width:70px;height:8px;border-radius:4px;background:var(--rule);vertical-align:middle;margin-right:8px;overflow:hidden}
 .rbar i{display:block;height:100%;background:var(--teal)}
 .rates .small{color:var(--mute);font-size:12px}
-@media(max-width:600px){.rates td,.rates td.num{padding:3px 0;padding-inline-start:9em;text-align:start;border:0}.rates td::before{width:8.5em;margin-inline-start:-9em}.rates td:first-child{font-weight:700;padding-inline-start:0}.rates td:first-child::before{display:none}}
+.rates .rw{display:inline-block;width:15em;text-align:left}
+@media(max-width:600px){.rates td,.rates td.num,.rates td.rt{padding:3px 0;padding-inline-start:9em;text-align:start;border:0}.rates td::before{width:8.5em;margin-inline-start:-9em}.rates td:first-child{font-weight:700;padding-inline-start:0}.rates td:first-child::before{display:none}}
 .dl{border:1px solid var(--line);border-radius:10px;padding:18px 20px;display:flex;flex-direction:column;gap:4px}
 .dl h3{font-size:20px;margin:0 0 6px}
 .dlrow{display:grid;grid-template-columns:7.5em 1fr auto;gap:14px;align-items:center;padding:8px 0;border-top:1px solid var(--line)}
@@ -335,10 +336,10 @@ function drawApps(){
 }
 function drawRates(){
   const tb=$("rates"),H=["Job type","Submitted","Reached interview","Interview rate","Offers","Ghosted"];
-  const hr=el("tr");H.forEach((h,i)=>{const th=el("th",h);if(i&&i!==3)th.className="num";hr.append(th)});
+  const hr=el("tr");H.forEach((h,i)=>{const th=el("th",h);if(i)th.className=i===3?"rt":"num";hr.append(th)});
   const head=el("thead");head.append(hr);const body=el("tbody");let tot={s:0,i:0,o:0,g:0},anySmall=false;
   const row=(name,s,i,o,g,bold)=>{const tr=el("tr"),r=s?Math.round(i/s*100):null;
-    const rt=el("td");if(r==null)rt.textContent="–";else{const b=el("span",null,"rbar"),f=el("i");f.style.width=r+"%";b.append(f);rt.append(b,document.createTextNode(r+"%"));if(s<5){rt.append(el("span"," (few so far)","small"));anySmall=true}}
+    const rt=el("td",null,"rt");if(r==null)rt.textContent="–";else{const b=el("span",null,"rbar"),f=el("i");f.style.width=r+"%";b.append(f);const w=el("span",null,"rw");w.append(b,document.createTextNode(r+"%"));if(s<5){w.append(el("span"," (few so far)","small"));anySmall=true}rt.append(w)}
     const cells=[el("td",name),el("td",String(s),"num"),el("td",String(i),"num"),rt,el("td",String(o),"num"),el("td",String(g),"num")];
     if(bold)cells[0].style.fontWeight="700";H.forEach((h,k)=>cells[k].dataset.l=h);tr.append(...cells);return tr};
   T.forEach(t=>{const xs=apps.filter(x=>x.a&&x.a.track===t&&stOf(x)!=="checked");
