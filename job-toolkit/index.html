@@ -122,17 +122,27 @@ details textarea{min-height:140px;margin-top:6px;font-size:14px}
 .atab th,.atab td{text-align:left;padding:10px 8px;border-bottom:1px solid var(--rule);vertical-align:middle}
 .atab select,.atab input{min-height:40px;font-size:15px;width:auto;max-width:100%;padding:4px 8px}
 .linkb{border:0;background:none;color:var(--teal);font-weight:600;padding:6px 0;text-align:left;min-height:40px}
-.addf{display:grid;grid-template-columns:repeat(5,minmax(0,1fr)) auto;gap:10px;align-items:end}
+.addf{display:grid;grid-template-columns:repeat(6,minmax(0,1fr)) auto;gap:10px;align-items:end}
 @media(max-width:900px){.addf{grid-template-columns:repeat(2,minmax(0,1fr))}}
 .addf label{font-size:13px;margin-bottom:4px}
 .ghostset{display:flex;flex-wrap:wrap;gap:10px 18px;align-items:center;font-size:14px;color:var(--mute)}
 .ghostset label{display:inline-flex;gap:6px;align-items:center;font-weight:500;margin:0;color:var(--ink)}
 .ghostset input{width:4.2em;min-height:40px;padding:4px 8px;text-align:center}
 .addf input,.addf select{min-height:44px}
+.dl{border:1px solid var(--line);border-radius:10px;padding:18px 20px;display:flex;flex-direction:column;gap:4px}
+.dl h3{font-size:20px;margin:0 0 6px}
+.dlrow{display:grid;grid-template-columns:7.5em 1fr auto;gap:14px;align-items:center;padding:8px 0;border-top:1px solid var(--line)}
+.dlrow:first-of-type{border-top:0}
+.due{font-weight:700;font-size:14px;color:var(--teal)}
+.due.soon{color:var(--warn)}.due.past{color:var(--mute);text-decoration:line-through}
+.dlrow .job small{display:block;color:var(--mute);font-size:13px}
+.early{display:block;font-size:12px;color:var(--teal);margin-top:3px}.early.late{color:var(--warn)}
+@media(max-width:600px){.dlrow{grid-template-columns:1fr auto}.dlrow .due{grid-column:1/-1}}
 </style>
 <section class="band" id="apps">
   <div class="wrap">
     <div class="ahead"><h2>Applications</h2><span class="note" id="asum"></span></div>
+    <div class="dl" id="dl"></div>
     <div class="kpis" id="kpis"></div>
     <div class="flow"><svg id="sankey" role="img" aria-label="Flow of applications from tracked to submitted to outcomes"></svg><div id="flowcap"></div></div>
     <div>
@@ -141,7 +151,7 @@ details textarea{min-height:140px;margin-top:6px;font-size:14px}
       <div class="legend" id="legend" style="margin-top:10px"></div>
     </div>
     <div class="ghostset" id="ghostset"><span>Mark as ghosted after no reply for</span><label>Academia <input type="number" min="1" max="52" id="gw-Academia"> weeks</label><label>Policy <input type="number" min="1" max="52" id="gw-Policy"> weeks</label><label>Industry <input type="number" min="1" max="52" id="gw-Industry"> weeks</label></div>
-    <div class="scroll"><table class="atab stack" id="atab"><thead><tr><th>Job</th><th>Type</th><th>Status</th><th>Submitted</th><th></th></tr></thead><tbody></tbody></table></div>
+    <div class="scroll"><table class="atab stack" id="atab"><thead><tr><th>Job</th><th>Type</th><th>Status</th><th>Closes</th><th>Submitted</th><th></th></tr></thead><tbody></tbody></table></div>
     <details open>
       <summary style="font-size:16px;font-weight:600">Add an application</summary>
       <div class="addf" style="margin-top:12px">
@@ -149,6 +159,7 @@ details textarea{min-height:140px;margin-top:6px;font-size:14px}
         <div><label for="nEmp">Employer</label><input type="text" id="nEmp"></div>
         <div><label for="nTrack">Type</label><select id="nTrack"><option>Academia</option><option>Policy</option><option>Industry</option></select></div>
         <div><label for="nStat">Status</label><select id="nStat"></select></div>
+        <div><label for="nClose">Closing date</label><input type="date" id="nClose"></div>
         <div><label for="nDate">Submitted on</label><input type="date" id="nDate"></div>
         <button class="btn main" id="nAdd">Add</button>
       </div>
@@ -262,11 +273,22 @@ function stOf(x){return x.status||"checked"}
 const GW_DEF={Academia:6,Policy:4,Industry:3};
 let gw=Object.assign({},GW_DEF,LS.get("ghostweeks",{}));
 function pd(s){if(!s)return null;const [y,m,d]=s.split("-").map(Number);return new Date(y,m-1,d)}
-function eff(x){const s=stOf(x);if(s!=="submitted")return s;const base=pd(x.since||x.submitted);if(!base)return s;const w=+gw[(x.a&&x.a.track)||"Academia"]||GW_DEF.Academia;return (new Date()-base)/864e5>w*7?"ghosted":s}
+function eff(x){const s=stOf(x);if(s!=="submitted")return s;let base=pd(x.since||x.submitted);const cl=pd(x.close);if(cl&&(!base||cl>base))base=cl;if(!base)return s;const w=+gw[(x.a&&x.a.track)||"Academia"]||GW_DEF.Academia;return (new Date()-base)/864e5>w*7?"ghosted":s}
 async function saveApp(rec){try{await Store.putApp(rec)}catch(e){$("asum").textContent="Could not save: "+(e.message||e)}const i=apps.findIndex(x=>x.id===rec.id);if(i<0)apps.unshift(rec);else apps[i]=rec;drawApps()}
 function localDate(){const d=new Date();return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0")}
 async function setStatus(rec,v){const r=copyObj(rec);r.status=v;r.since=localDate();if(v!=="checked"&&!r.submitted)r.submitted=localDate();if(v==="interview"||v==="offer")r.interviewed=true;r.updated=Date.now();await saveApp(r)}
 async function loadApps(){try{apps=await Store.listApps()}catch(e){$("asum").textContent="Could not load applications."}drawApps()}
+function daysTo(s){const d=pd(s);if(!d)return null;const t=new Date();t.setHours(0,0,0,0);return Math.round((d-t)/864e5)}
+function fmtD(s){const d=pd(s);return d?d.toLocaleDateString("en-GB",{day:"numeric",month:"short"}):""}
+function drawDeadlines(){
+  const box=$("dl"),xs=apps.filter(x=>stOf(x)==="checked").sort((a,b)=>(a.close||"9999")<(b.close||"9999")?-1:1);
+  const h=el("h3","Deadlines");box.replaceChildren(h);
+  if(!xs.length){box.append(el("p","Nothing waiting to be submitted. Add a job with status “Not submitted yet” and its closing date to see a countdown here.","note"));return}
+  xs.forEach(x=>{const a=x.a||{},n=daysTo(x.close),row=el("div",null,"dlrow");
+    let txt="No closing date",cls="due";if(n!=null){if(n<0){txt="Closed "+fmtD(x.close);cls+=" past"}else if(n===0){txt="Closes today";cls+=" soon"}else{txt=(n===1?"1 day left":n+" days left");if(n<=7)cls+=" soon"}}
+    const job=el("div",null,"job");job.append(el("strong",[a.role,a.employer].filter(Boolean).join(", ")||"Untitled job"),el("small",[a.track,x.close?"closes "+fmtD(x.close):""].filter(Boolean).join(" · ")));
+    const b=el("button","Mark submitted","btn");b.addEventListener("click",()=>setStatus(x,"submitted"));
+    row.append(el("span",txt,cls),job,b);box.append(row)})}
 function counts(){
   const c={total:apps.length,sub:0,wait:0,ghost:0,int:0,intNow:0,offer:0,rej:0,rejBefore:0,rejAfter:0,wd:0,wdAfter:0,not:0};
   apps.forEach(x=>{const s=eff(x),iv=!!x.interviewed||s==="interview"||s==="offer";
@@ -275,6 +297,7 @@ function counts(){
     if(s==="rejected"){c.rej++;iv?c.rejAfter++:c.rejBefore++}if(s==="withdrawn"){c.wd++;if(iv)c.wdAfter++}});
   return c}
 function drawApps(){
+  drawDeadlines();
   const c=counts();
   $("asum").textContent=c.total?`${c.total} job${c.total===1?"":"s"} tracked`:"";
   const K=[["Submitted",c.sub,"sub"],["Waiting",c.wait,""],["Ghosted",c.ghost,"gh"],["Interviews",c.int,"int"],["In interview stage",c.intNow,"int"],["Offers",c.offer,"off"],["Rejected",c.rej,"rej"]];
@@ -284,16 +307,19 @@ function drawApps(){
     row.append(el("span",t),bars,el("span",String(xs.length)));return row}));
   $("legend").replaceChildren(...ST.map(([k,l])=>{const s=el("span");const i=el("i");i.style.background=COL[k];s.append(i,document.createTextNode(l));return s}));
   const tb=$("atab").tBodies[0];
-  if(!apps.length){const tr=el("tr"),td=el("td","No applications yet. Add one below.","note");td.colSpan=5;tr.append(td);tb.replaceChildren(tr)}
+  if(!apps.length){const tr=el("tr"),td=el("td","No applications yet. Add one below.","note");td.colSpan=6;tr.append(td);tb.replaceChildren(tr)}
   else tb.replaceChildren(...apps.map(x=>{const tr=el("tr"),a=x.a||{};
     const t1=el("td");t1.append(el("strong",[a.role,a.employer].filter(Boolean).join(", ")||"Untitled job"));
     const sel=el("select");sel.setAttribute("aria-label","Status");const ev=eff(x);ST.forEach(([k,l])=>{const o=el("option",l);o.value=k;if(ev===k)o.selected=true;sel.append(o)});if(ev==="ghosted"&&stOf(x)==="submitted")sel.title="No reply for over "+(gw[(x.a&&x.a.track)||"Academia"])+" weeks";sel.addEventListener("change",()=>setStatus(x,sel.value));
     const t4=el("td");t4.append(sel);
-    const dt=el("input");dt.type="date";dt.value=x.submitted||"";dt.setAttribute("aria-label","Date submitted");dt.addEventListener("change",async()=>{const r=copyObj(x);r.submitted=dt.value;await saveApp(r)});
+    const cd=el("input");cd.type="date";cd.value=x.close||"";cd.setAttribute("aria-label","Closing date");cd.addEventListener("change",async()=>{const r=copyObj(x);r.close=cd.value;await saveApp(r)});
+    const tc=el("td");tc.append(cd);
+    const dt=el("input");dt.type="date";dt.value=stOf(x)==="checked"?"":(x.submitted||"");dt.setAttribute("aria-label","Date submitted");dt.addEventListener("change",async()=>{const r=copyObj(x);r.submitted=dt.value;if(dt.value&&stOf(r)==="checked"){r.status="submitted";r.since=dt.value}await saveApp(r)});
     const t5=el("td");t5.append(dt);
+    if(stOf(x)!=="checked"&&x.close&&x.submitted){const e=Math.round((pd(x.close)-pd(x.submitted))/864e5);t5.append(el("span",e>0?e+" day"+(e===1?"":"s")+" early":e===0?"on closing day":(-e)+" day"+(e===-1?"":"s")+" after closing","early"+(e<0?" late":"")))}
     const del=el("button","Remove","linkb");del.addEventListener("click",async()=>{try{await Store.delApp(x.id);apps=apps.filter(y=>y.id!==x.id);drawApps()}catch(e){}});
     const t6=el("td");t6.append(del);
-    tr.append(t1,el("td",a.track||""),t4,t5,t6);["Job","Type","Status","Submitted",""].forEach((l,i)=>tr.children[i].dataset.l=l);return tr}));
+    tr.append(t1,el("td",a.track||""),t4,tc,t5,t6);["Job","Type","Status","Closes","Submitted",""].forEach((l,i)=>tr.children[i].dataset.l=l);return tr}));
   drawSankey(c);
 }
 function drawSankey(c){
@@ -319,12 +345,13 @@ function drawSankey(c){
     const a=document.createElementNS(ns,"tspan");a.setAttribute("class","n");a.textContent=n.v+" ";t.append(a,document.createTextNode(n.l));svg.append(t)});
 }
 const sro=new ResizeObserver(()=>drawSankey(counts()));sro.observe($("sankey"));
-$("nStat").replaceChildren(...ST.filter(([k])=>k!=="checked").map(([k,l])=>{const o=el("option",l);o.value=k;return o}));
+$("nStat").replaceChildren(...ST.filter(([k])=>k!=="ghosted").map(([k,l])=>{const o=el("option",k==="checked"?"Not submitted yet":l);o.value=k;if(k==="submitted")o.selected=true;return o}));
+const syncN=()=>{const off=$("nStat").value==="checked";$("nDate").disabled=off;if(off)$("nDate").value="";else if(!$("nDate").value)$("nDate").value=localDate()};$("nStat").addEventListener("change",syncN);
 $("nDate").value=localDate();
 T.forEach(t=>{const i=$("gw-"+t);i.value=gw[t];i.addEventListener("change",()=>{const v=Math.max(1,Math.min(52,parseInt(i.value)||GW_DEF[t]));i.value=v;gw[t]=v;LS.set("ghostweeks",gw);drawApps()})});
 $("nAdd").addEventListener("click",async()=>{const role=$("nRole").value.trim(),emp=$("nEmp").value.trim();if(!role&&!emp){$("nRole").focus();return}
-  const v=$("nStat").value,rec={id:String(Date.now()),at:Date.now(),manual:true,a:{role,employer:emp,track:$("nTrack").value,score:null},status:v,submitted:$("nDate").value,interviewed:v==="interview"||v==="offer",updated:Date.now()};
-  await saveApp(rec);$("nRole").value="";$("nEmp").value=""});
+  const v=$("nStat").value,rec={id:String(Date.now()),at:Date.now(),manual:true,a:{role,employer:emp,track:$("nTrack").value,score:null},status:v,since:v==="checked"?"":$("nDate").value,submitted:v==="checked"?"":$("nDate").value,close:$("nClose").value,interviewed:v==="interview"||v==="offer",updated:Date.now()};
+  await saveApp(rec);$("nRole").value="";$("nEmp").value="";$("nClose").value=""});
 
 // ================= interview prep =================
 const Q=[
