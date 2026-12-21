@@ -129,6 +129,14 @@ details textarea{min-height:140px;margin-top:6px;font-size:14px}
 .ghostset label{display:inline-flex;gap:6px;align-items:center;font-weight:500;margin:0;color:var(--ink)}
 .ghostset input{width:4.2em;min-height:40px;padding:4px 8px;text-align:center}
 .addf input,.addf select{min-height:44px}
+.rates{width:100%;border-collapse:collapse;margin-top:18px;font-size:15px}
+.rates th{font-size:13px;font-weight:600;color:var(--mute);text-align:left;padding:6px 10px 6px 0;border-bottom:1px solid var(--rule)}
+.rates td{padding:9px 10px 9px 0;border-bottom:1px solid var(--rule)}
+.rates td.num,.rates th.num{text-align:right}
+.rbar{display:inline-block;width:70px;height:8px;border-radius:4px;background:var(--rule);vertical-align:middle;margin-right:8px;overflow:hidden}
+.rbar i{display:block;height:100%;background:var(--teal)}
+.rates .small{color:var(--mute);font-size:12px}
+@media(max-width:600px){.rates td,.rates td.num{padding:3px 0;padding-inline-start:9em;text-align:start;border:0}.rates td::before{width:8.5em;margin-inline-start:-9em}.rates td:first-child{font-weight:700;padding-inline-start:0}.rates td:first-child::before{display:none}}
 .dl{border:1px solid var(--line);border-radius:10px;padding:18px 20px;display:flex;flex-direction:column;gap:4px}
 .dl h3{font-size:20px;margin:0 0 6px}
 .dlrow{display:grid;grid-template-columns:7.5em 1fr auto;gap:14px;align-items:center;padding:8px 0;border-top:1px solid var(--line)}
@@ -149,6 +157,8 @@ details textarea{min-height:140px;margin-top:6px;font-size:14px}
       <h3 style="font-size:20px;margin-bottom:10px">By job type</h3>
       <div class="tbar" id="tbar"></div>
       <div class="legend" id="legend" style="margin-top:10px"></div>
+      <div class="scroll"><table class="rates stack" id="rates" aria-label="Interview rate by job type"></table></div>
+      <p class="note" id="ratenote" style="margin-top:8px"></p>
     </div>
     <div class="ghostset" id="ghostset"><span>Mark as ghosted after no reply for</span><label>Academia <input type="number" min="1" max="52" id="gw-Academia"> weeks</label><label>Policy <input type="number" min="1" max="52" id="gw-Policy"> weeks</label><label>Industry <input type="number" min="1" max="52" id="gw-Industry"> weeks</label></div>
     <div class="scroll"><table class="atab stack" id="atab"><thead><tr><th>Job</th><th>Type</th><th>Status</th><th>Closes</th><th>Submitted</th><th></th></tr></thead><tbody></tbody></table></div>
@@ -320,8 +330,23 @@ function drawApps(){
     const del=el("button","Remove","linkb");del.addEventListener("click",async()=>{try{await Store.delApp(x.id);apps=apps.filter(y=>y.id!==x.id);drawApps()}catch(e){}});
     const t6=el("td");t6.append(del);
     tr.append(t1,el("td",a.track||""),t4,tc,t5,t6);["Job","Type","Status","Closes","Submitted",""].forEach((l,i)=>tr.children[i].dataset.l=l);return tr}));
+  drawRates();
   drawSankey(c);
 }
+function drawRates(){
+  const tb=$("rates"),H=["Job type","Submitted","Reached interview","Interview rate","Offers","Ghosted"];
+  const hr=el("tr");H.forEach((h,i)=>{const th=el("th",h);if(i&&i!==3)th.className="num";hr.append(th)});
+  const head=el("thead");head.append(hr);const body=el("tbody");let tot={s:0,i:0,o:0,g:0},anySmall=false;
+  const row=(name,s,i,o,g,bold)=>{const tr=el("tr"),r=s?Math.round(i/s*100):null;
+    const rt=el("td");if(r==null)rt.textContent="–";else{const b=el("span",null,"rbar"),f=el("i");f.style.width=r+"%";b.append(f);rt.append(b,document.createTextNode(r+"%"));if(s<5){rt.append(el("span"," (few so far)","small"));anySmall=true}}
+    const cells=[el("td",name),el("td",String(s),"num"),el("td",String(i),"num"),rt,el("td",String(o),"num"),el("td",String(g),"num")];
+    if(bold)cells[0].style.fontWeight="700";H.forEach((h,k)=>cells[k].dataset.l=h);tr.append(...cells);return tr};
+  T.forEach(t=>{const xs=apps.filter(x=>x.a&&x.a.track===t&&stOf(x)!=="checked");
+    const s=xs.length,i=xs.filter(x=>x.interviewed||["interview","offer"].includes(eff(x))).length,o=xs.filter(x=>eff(x)==="offer").length,g=xs.filter(x=>eff(x)==="ghosted").length;
+    tot.s+=s;tot.i+=i;tot.o+=o;tot.g+=g;body.append(row(t,s,i,o,g))});
+  body.append(row("All",tot.s,tot.i,tot.o,tot.g,true));
+  tb.replaceChildren(head,body);
+  $("ratenote").textContent=anySmall?"Interview rate = share of submitted applications that reached interview. With fewer than 5 of a type, one result moves the rate a lot.":"Interview rate = share of submitted applications that reached interview."}
 function drawSankey(c){
   const svg=$("sankey"),W=svg.clientWidth,H=340,ns="http://www.w3.org/2000/svg";if(!W)return;svg.replaceChildren();
   svg.setAttribute("viewBox",`0 0 ${W} ${H}`);
