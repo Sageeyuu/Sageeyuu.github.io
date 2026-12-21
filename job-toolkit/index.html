@@ -176,10 +176,18 @@ details textarea{min-height:140px;margin-top:6px;font-size:14px}
         <button class="btn main" id="nAdd">Add</button>
       </div>
     </details>
+    <details id="bk" style="margin-top:18px">
+      <summary style="font-size:16px;font-weight:600">Move or back up your data</summary>
+      <p class="note" style="margin-top:8px">Copy your applications and feedback here, then paste them into the toolkit on another laptop or into your private toolkit in Claude. Records already there are updated, not duplicated.</p>
+      <div style="display:flex;flex-wrap:wrap;gap:10px;margin-top:8px"><button class="btn" id="bkCopy">Copy my data</button><span class="note" id="bkMsg" style="align-self:center"></span></div>
+      <label for="bkIn" style="display:block;font-size:13px;font-weight:600;margin-top:14px">Paste copied data here</label>
+      <textarea id="bkIn" style="min-height:90px;font-size:13px"></textarea>
+      <button class="btn main" id="bkLoad" style="margin-top:8px">Load data</button>
+    </details>
+    <p class="note">Your applications, feedback and practice marks are stored only in this browser. <button class="linkb" id="clr" style="min-height:auto;padding:0">Clear all my data</button></p>
   </div>
 </section>
 </div>
-
 
 <!-- ================= FEEDBACK ================= -->
 <div id="v-feedback" class="view" hidden>
@@ -228,7 +236,6 @@ details textarea{min-height:140px;margin-top:6px;font-size:14px}
         <div class="full" style="display:flex;gap:12px"><button class="btn main" id="fSave">Save feedback</button><button class="btn" id="fCancel" hidden>Cancel editing</button><span class="note" id="fMsg" style="align-self:center"></span></div>
       </div>
     </details>
-    <p class="note">Your applications, feedback and practice marks are stored only in this browser. <button class="linkb" id="clr" style="min-height:auto;padding:0">Clear all my data</button></p>
   </div>
 </section>
 </div>
@@ -747,6 +754,15 @@ $("fSave").addEventListener("click",async()=>{if(!$("fJob").value.trim()&&!$("fE
   Object.entries(FF).forEach(([i,k])=>r[k]=$(i).value.trim());Object.entries(FL).forEach(([i,k])=>r[k]=lines($(i).value));
   const prev={};(old&&old.todo||[]).forEach(t=>prev[t.t]=t.done);r.todo=lines($("fTodo").value).map(t=>({t,done:!!prev[t]}));
   if(await saveFb(r)){fbReset();$("fbadd").open=false;$("fMsg").textContent="Saved."}});
+
+// ================= backup =================
+$("bkCopy").addEventListener("click",async()=>{const t=JSON.stringify({kind:"job-toolkit",apps,fb:fbs});
+  try{await navigator.clipboard.writeText(t);$("bkMsg").textContent="Copied "+apps.length+" application"+(apps.length===1?"":"s")+" and "+fbs.length+" feedback record"+(fbs.length===1?"":"s")+". Paste it into the other toolkit."}
+  catch(e){$("bkIn").value=t;$("bkIn").select();$("bkMsg").textContent="Your browser blocked copying: the data is in the box below. Select it all and copy it."}});
+$("bkLoad").addEventListener("click",async()=>{let j;try{j=JSON.parse($("bkIn").value.trim())}catch(e){$("bkMsg").textContent="That doesn't look like copied toolkit data.";return}
+  const A=Array.isArray(j.apps)?j.apps:[],F=Array.isArray(j.fb)?j.fb:[];if(!A.length&&!F.length){$("bkMsg").textContent="Nothing to load in that data.";return}
+  let n=0;try{for(const r of A){if(r&&r.id){await Store.putApp(r);n++}}for(const r of F){if(r&&r.id){await Store.putFb(r);n++}}}catch(e){$("bkMsg").textContent="Could not save: "+(e.message||e);return}
+  await loadApps();await loadFb();$("bkIn").value="";$("bkMsg").textContent="Loaded "+A.length+" application"+(A.length===1?"":"s")+" and "+F.length+" feedback record"+(F.length===1?"":"s")+"."});
 
 // ================= export + boot =================
 addEventListener("claude:export",e=>{e.detail.setRows("#atab",apps.map(x=>({Job:[x.a&&x.a.role,x.a&&x.a.employer].filter(Boolean).join(", "),Type:x.a&&x.a.track||"",Status:SL[eff(x)],Submitted:x.submitted||""})));e.detail.setRows("#iv-list",Q.map(q=>({Track:q.s,Topic:q.c,Question:q.q,Answer:q.a.map(x=>x[0]+": "+x[1]).join(" | "),Tip:q.t||"",Status:iv.marks[ikey(q)]==="ok"?"Practised":iv.marks[ikey(q)]==="no"?"Needs work":""})))});
