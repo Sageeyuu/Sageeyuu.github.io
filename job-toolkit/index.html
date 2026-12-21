@@ -329,7 +329,12 @@ const Store={
 };
 const VIEWS=["applications","interview","feedback"];
 function route(){const v=VIEWS.includes(location.hash.slice(1))?location.hash.slice(1):"applications";VIEWS.forEach(x=>$("v-"+x).hidden=x!==v);document.querySelectorAll("nav.views a").forEach(a=>a.setAttribute("aria-current",a.dataset.v===v?"page":"false"));if(v==="applications")drawApps();if(v==="feedback")drawFb()}
-addEventListener("hashchange",route);
+function importHash(){const m=location.hash.match(/^#import=(.+)$/);if(!m)return false;
+  try{const j=JSON.parse(decodeURIComponent(escape(atob(m[1].replace(/-/g,"+").replace(/_/g,"/")))));
+    if(Array.isArray(j.fb)){const a=LS.get("fb",[]).filter(x=>!j.fb.some(y=>y.id===x.id));LS.set("fb",[...a,...j.fb].sort((x,y)=>y.at-x.at))}
+    if(Array.isArray(j.apps)){const a=LS.get("apps",[]).filter(x=>!j.apps.some(y=>y.id===x.id));LS.set("apps",[...a,...j.apps].sort((x,y)=>y.at-x.at))}}catch(e){}
+  history.replaceState(null,"",location.pathname+"#feedback");return true}
+addEventListener("hashchange",()=>{if(importHash())loadFb();route()});
 
 // ================= applications =================
 const ST=[["checked","Not submitted"],["submitted","Submitted, waiting"],["ghosted","Ghosted"],["interview","Interview stage"],["offer","Offer"],["rejected","Rejected"],["withdrawn","Withdrawn"]];
@@ -745,7 +750,7 @@ $("fSave").addEventListener("click",async()=>{if(!$("fJob").value.trim()&&!$("fE
 
 // ================= export + boot =================
 addEventListener("claude:export",e=>{e.detail.setRows("#atab",apps.map(x=>({Job:[x.a&&x.a.role,x.a&&x.a.employer].filter(Boolean).join(", "),Type:x.a&&x.a.track||"",Status:SL[eff(x)],Submitted:x.submitted||""})));e.detail.setRows("#iv-list",Q.map(q=>({Track:q.s,Topic:q.c,Question:q.q,Answer:q.a.map(x=>x[0]+": "+x[1]).join(" | "),Tip:q.t||"",Status:iv.marks[ikey(q)]==="ok"?"Practised":iv.marks[ikey(q)]==="no"?"Needs work":""})))});
-route();iAll();loadApps();loadFb();
+importHash();route();iAll();loadApps();loadFb();
 $("clr").addEventListener("click",()=>{["apps","ivmarks","ivtab","ghostweeks","fb"].forEach(LS.del);apps=[];fbs=[];drawFb();iv.marks={};gw=Object.assign({},GW_DEF);T.forEach(t=>$("gw-"+t).value=gw[t]);drawApps();iAll();$("asum").textContent="All your data has been removed from this browser."});
 }
 </script>
